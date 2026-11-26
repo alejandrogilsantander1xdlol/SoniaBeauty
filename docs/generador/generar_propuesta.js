@@ -112,10 +112,9 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
  p("Son costes de proveedores externos que se renuevan cada año. Puedes pagarlos de forma anual o contratar un paquete de 2 o 4 años con descuento y olvidarte de las renovaciones."),
  table(["Concepto","Para qué sirve","Coste orientativo/año"],[
   ["Dominio .es (y opcional .com)","La dirección de tu web (ej. soniabeautystudio.es)","10–25 €"],
-  ["Hosting / servidor en la UE","Donde \"vive\" la web y la agenda","60–120 €"],
+  ["Hosting / servidor en la UE","Donde \"vive\" la web y la agenda. Incluye la base de datos de citas y el envío de correos automáticos","60–150 €"],
   ["Certificado SSL","Candado de seguridad (https)","Incluido"],
-  ["Servicios y licencias técnicas","Envío de correos y mensajes de WhatsApp, base de datos","0–40 €"],
-  ["Total estimado","","70–185 €/año"],
+  ["Total estimado","","70–175 €/año"],
  ],[3000,4038,2600]),
  gap(),
  table(["Paquete","Pago","Ventaja"],[
