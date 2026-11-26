@@ -80,6 +80,7 @@ function crearFormulario() {
   parrafo('¿Las uñas acrílicas cambian de precio según el largo?', 'Corto / medio / largo y precio de cada uno.');
   parrafo('¿Cada cuánto recomiendas el relleno y la maderoterapia? ¿Ofreces bonos de sesiones?');
   opcion('¿Vendes productos o tarjetas regalo?', ['No', 'Productos', 'Tarjetas regalo', 'Ambos']);
+  opcion('¿Quieres incluir el programa de fidelización?', ['Sí, con las reglas actuales (cada 5 manicuras parafina gratis, cada 5 pedicuras pedi spa gratis)', 'Sí, pero con otras reglas', 'No, por ahora no'], 'Es opcional. Si eliges otras reglas, escríbelas en "Otro".');
   parrafo('Promociones que quieres en la web al lanzarla', 'Incluye fecha de inicio y fin de cada una.');
 
   // E. Asistente IA

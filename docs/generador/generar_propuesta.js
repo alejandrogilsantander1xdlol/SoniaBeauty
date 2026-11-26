@@ -68,7 +68,7 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
  li([b("Recordatorios por WhatsApp Business y correo: "),"confirmación al reservar y recordatorio antes de la cita, para reducir las ausencias. Tus clientas no tienen que instalar nada."]),
  li([b("Panel de control: "),"desde tu móvil cambias tú misma precios, servicios y promociones, y ves y gestionas tus citas, sin depender de nadie."]),
  li([b("Ficha de clienta: "),"historial de servicios, alergias o contraindicaciones y consentimientos firmados (importante en tratamientos como dermapen o dermaplaning)."]),
- li([b("Programa de fidelización: "),"tus promos actuales automatizadas: cada 5 manicuras, hidratación con parafina gratis; cada 5 pedicuras, un pedi spa; trae una amiga y recibe una depilación gratis."]),
+ li([b("Programa de fidelización (opcional): "),"la web puede llevar la cuenta de las visitas de cada clienta y avisarle cuando gane un servicio gratis. Por ejemplo: cada 5 manicuras, hidratación con parafina gratis. Tú decides si lo incluyes y con qué reglas."]),
  li([b("Multilenguaje: "),"español e inglés como base, con más idiomas según el plan."]),
 
  h1("4. Planes y tarifas"),
@@ -83,7 +83,7 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
   ["Panel de control desde el móvil (citas, precios, servicios y promociones)","Sí","Sí"],
   ["Confirmación y recordatorios de cita","Correo + WhatsApp Business","Correo + WhatsApp Business"],
   ["Ficha de clienta","No","Historial y alergias"],
-  ["Fidelización automática","No","Sí"],
+  ["Fidelización automática (opcional)","No","Sí, si lo deseas"],
   ["Idiomas","Español + inglés","Español + inglés + 1"],
   ["Cambios de contenido al mes","2","5"],
  ],[3800,2600,3238]),
@@ -177,6 +177,7 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
  li("Cada 5 manicuras: hidratación de manos con parafina gratis. Cada 5 pedicuras: un pedi spa gratis."),
  li("Trae a una amiga: depilación de cejas, bozo o mentón gratis."),
  p("Las promociones no incluyen retirada de productos ni decoraciones (mano alzada, francesas, etc.)."),
+ p([b("Fidelización: "),"las promociones de \"cada 5 visitas\" son un ejemplo de lo que la web puede automatizar. Es opcional: puedes activarlo, cambiar las reglas o dejar estas promociones solo como información."]),
  p([b("Para completar: "),"necesitamos la duración de cada servicio (para que la agenda calcule los huecos) y los precios de decoraciones o nail art."]),
 
  h1("7. Asistente IA y respuestas a objeciones"),
