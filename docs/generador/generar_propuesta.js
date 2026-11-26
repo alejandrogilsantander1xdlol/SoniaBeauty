@@ -17,7 +17,7 @@ function table(head,rows,widths){
 }
 const gap=()=>p("");
 const FORM_URL=process.env.FORM_URL||"";
-const formLink=(size)=>FORM_URL?new ExternalHyperlink({link:FORM_URL,children:[new TextRun({text:FORM_URL,style:"Hyperlink",bold:true,size:size||24})]}):new TextRun({text:"[ENLACE DEL FORMULARIO]",bold:true,color:"C00000",size:size||24});
+const formLink=(size)=>FORM_URL?new ExternalHyperlink({link:FORM_URL,children:[new TextRun({text:"ABRIR EL FORMULARIO",style:"Hyperlink",bold:true,size:size||24})]}):new TextRun({text:"[ENLACE DEL FORMULARIO]",bold:true,color:"C00000",size:size||24});
 const BS={style:BorderStyle.SINGLE,size:12,color:ROSE};
 const callout=(children)=>new Table({width:{size:W,type:WidthType.DXA},columnWidths:[W],rows:[new TableRow({children:[new TableCell({width:{size:W,type:WidthType.DXA},margins:{top:200,bottom:200,left:240,right:240},shading:{type:ShadingType.CLEAR,fill:LIGHT,color:"auto"},borders:{top:BS,bottom:BS,left:BS,right:BS},children})]})]});
 const tc=(para,w,m)=>new TableCell({width:{size:w,type:WidthType.DXA},margins:{top:90,bottom:90,left:110,right:110},shading:m===2?{type:ShadingType.CLEAR,fill:ROSE,color:"auto"}:m===1?{type:ShadingType.CLEAR,fill:LIGHT,color:"auto"}:undefined,children:[para]});
@@ -36,7 +36,7 @@ const kids=[
   new TableRow({tableHeader:true,children:[tc(new Paragraph({children:[new TextRun({text:"Sección",bold:true,color:"FFFFFF",size:20})]}),3400,2),tc(new Paragraph({children:[new TextRun({text:"De qué trata",bold:true,color:"FFFFFF",size:20})]}),6238,2)]}),
 new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({anchor:"sec1",children:[new TextRun({text:"1. Resumen",style:"Hyperlink",color:ROSE,bold:true,size:20})]})]}),3400,0),tc(new Paragraph({children:[new TextRun({text:"Qué proponemos y por qué pasar del catálogo de WhatsApp a una web propia.",size:20})]}),6238,0)]}),
 new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({anchor:"sec2",children:[new TextRun({text:"2. Por qué no una web cualquiera",style:"Hyperlink",color:ROSE,bold:true,size:20})]})]}),3400,1),tc(new Paragraph({children:[new TextRun({text:"Web hecha a código: velocidad, posicionamiento en Google y en buscadores con IA.",size:20})]}),6238,1)]}),
-new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({anchor:"sec3",children:[new TextRun({text:"3. Qué incluye el ecosistema",style:"Hyperlink",color:ROSE,bold:true,size:20})]})]}),3400,0),tc(new Paragraph({children:[new TextRun({text:"Todas las funciones: catálogo, agenda, asistente IA, promociones y panel.",size:20})]}),6238,0)]}),
+new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({anchor:"sec3",children:[new TextRun({text:"3. Qué incluye el ecosistema",style:"Hyperlink",color:ROSE,bold:true,size:20})]})]}),3400,0),tc(new Paragraph({children:[new TextRun({text:"Todas las funciones: catálogo, agenda, asistente IA, recordatorios y panel.",size:20})]}),6238,0)]}),
 new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({anchor:"sec4",children:[new TextRun({text:"4. Planes y tarifas",style:"Hyperlink",color:ROSE,bold:true,size:20})]})]}),3400,1),tc(new Paragraph({children:[new TextRun({text:"Planes Esencial y Profesional, qué cubre la mensualidad y qué incluye el SEO (Google Ads no incluido).",size:20})]}),6238,1)]}),
 new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({anchor:"sec5",children:[new TextRun({text:"5. Hosting, dominio y renovaciones",style:"Hyperlink",color:ROSE,bold:true,size:20})]})]}),3400,0),tc(new Paragraph({children:[new TextRun({text:"Costes anuales de proveedores y paquetes de 1, 2 o 4 años.",size:20})]}),6238,0)]}),
 new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({anchor:"sec6",children:[new TextRun({text:"6. Tu catálogo en la web",style:"Hyperlink",color:ROSE,bold:true,size:20})]})]}),3400,1),tc(new Paragraph({children:[new TextRun({text:"Tus servicios y precios por categoría, y las promociones actuales.",size:20})]}),6238,1)]}),
@@ -65,10 +65,8 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
  li([b("Catálogo completo: "),"tus servicios por categorías, con descripción, pasos del tratamiento, beneficios, precio en euros y precio anterior tachado cuando haya oferta."]),
  li([b("Reservas online: "),"la clienta elige servicio, día y hora libres según tu horario. Recibe la confirmación y un recordatorio automático por correo y por WhatsApp. Sin registros ni apps que descargar: reservar lleva menos de un minuto."]),
  li([b("Asistente con IA (botón flotante): "),"responde dudas y objeciones 24/7 en el idioma de la clienta y la lleva a reservar; si no sabe algo, la pasa a tu WhatsApp."]),
- li([b("Barra de anuncios superior: "),"franja en movimiento para promociones (ej. \"Manicura + pedicura semipermanente 45 € hasta el 30 de noviembre\")."]),
- li([b("Pop-ups promocionales: "),"ventanas emergentes con plantillas para lanzar ofertas, captar correos o anunciar novedades."]),
  li([b("Recordatorios por WhatsApp Business y correo: "),"confirmación al reservar y recordatorio antes de la cita, para reducir las ausencias. Tus clientas no tienen que instalar nada."]),
- li([b("Panel de control: "),"desde tu móvil cambias precios, servicios, promociones, pop-ups y barra de anuncios, y ves tus citas."]),
+ li([b("Panel de control: "),"desde tu móvil cambias tú misma precios, servicios y promociones, y ves y gestionas tus citas, sin depender de nadie."]),
  li([b("Ficha de clienta: "),"historial de servicios, alergias o contraindicaciones y consentimientos firmados (importante en tratamientos como dermapen o dermaplaning)."]),
  li([b("Programa de fidelización: "),"tus promos actuales automatizadas: cada 5 manicuras, hidratación con parafina gratis; cada 5 pedicuras, un pedi spa; trae una amiga y recibe una depilación gratis."]),
  li([b("Multilenguaje: "),"español e inglés como base, con más idiomas según el plan."]),
@@ -82,9 +80,7 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
   ["Catálogo completo con precios (8 categorías)","Sí","Sí"],
   ["Agendamiento de citas online","Sí","Sí"],
   ["Asistente con IA (botón flotante)","Sí","Sí"],
-  ["Barra de anuncios","Sí","Sí"],
-  ["Pop-ups promocionales","No","Sí"],
-  ["Panel de control desde el móvil","Básico (citas)","Completo (citas, precios, promociones)"],
+  ["Panel de control desde el móvil (citas, precios, servicios y promociones)","Sí","Sí"],
   ["Confirmación y recordatorios de cita","Correo + WhatsApp Business","Correo + WhatsApp Business"],
   ["Ficha de clienta","No","Historial y alergias"],
   ["Fidelización automática","No","Sí"],
@@ -174,7 +170,7 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
   ["Spa de manos","56 €","59 €","Baño tibio, exfoliación, masaje con aceites, mascarilla o parafina, cutículas y esmaltado opcional."],
   ["Spa de pies","65 €","67 €","Baño con sales, exfoliación, limado de durezas, mascarilla, masaje y esmaltado."],
  ]),
- h2("Super Promo (se mostrará en la barra de anuncios y en pop-ups)"),
+ h2("Super Promo (se mostrará destacada en la web)"),
  li("Manicura semipermanente + pedicura semipermanente completa: 45 €."),
  li("Manicura semipermanente + cejas con hilo: 25 €."),
  li("Pedicura semipermanente + cejas con hilo: 35 €."),
@@ -208,8 +204,6 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
   ["Frontend / Backend","Lo que ve la clienta (diseño) / la parte interna (agenda, base de datos)."],
   ["Web a código vs. plantilla","Programada a medida (ligera y rápida) frente a constructores como WordPress/Elementor (más pesados)."],
   ["WhatsApp Business API","Conexión oficial de Meta para enviar confirmaciones y recordatorios automáticos por WhatsApp desde el número del salón."],
-  ["Pop-up","Ventana emergente con una promoción al entrar en la web."],
-  ["Barra de anuncios","Franja superior con mensajes que se mueven (ofertas, avisos)."],
   ["Panel de control","Tu zona privada para gestionar contenido, promociones y citas."],
   ["SEO / SEO local","Aparecer en Google cuando buscan tus servicios cerca de Mondéjar."],
   ["GEO","Optimización para buscadores con IA (ChatGPT, Gemini, Google AI)."],
@@ -238,7 +232,7 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
 
  h1("10. Páginas de referencia"),
  table(["Página","Qué tomamos como inspiración"],[
-  ["inoutbarcelona.com","Barra de anuncios superior, catálogo por categorías y llamada clara a reservar."],
+  ["inoutbarcelona.com","Catálogo por categorías y llamada clara a reservar."],
   ["thebeautyconcept.com","Imagen premium y descripción detallada de cada tratamiento."],
   ["cristina-galmiche.com","Marca personal de la profesional, cercanía y confianza."],
   ["fresha.com / treatwell.es","Flujo de reserva rápido: servicio → día y hora → confirmación."],
@@ -250,6 +244,7 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
   new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:160},children:[new TextRun({text:"PASO IMPRESCINDIBLE PARA ARRANCAR",bold:true,color:ROSE,size:30})]}),
   new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:160},children:[new TextRun({text:"Responde el formulario online en este enlace:",size:24})]}),
   new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:160},children:[formLink(26)]}),
+  new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:160},children:[new TextRun({text:FORM_URL,size:14,color:"666666"})]}),
   new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:"No necesitas rellenar ni devolvernos este documento. Todo se responde en el formulario, desde el móvil, en unos 30 minutos.",bold:true,size:22})]}),
  ]),
  gap(),
@@ -285,7 +280,7 @@ new TableRow({children:[tc(new Paragraph({children:[new InternalHyperlink({ancho
  h2("Cada mes"),
  li([b("Publica una novedad en Google: "),"promociones, servicios nuevos o huecos libres, desde Google Maps > tu negocio > Añadir novedad."]),
  li([b("Revisa tus datos: "),"horario (sobre todo festivos), teléfono y precios iguales en Google, la web e Instagram."]),
- li([b("Renueva las promociones: "),"cambia la barra de anuncios y las promociones de la web cuando caduquen."]),
+ li([b("Renueva las promociones: "),"actualiza las promociones desde tu panel de control cuando caduquen."]),
  h2("Buenas prácticas"),
  li("Usa siempre el mismo nombre, dirección y teléfono en todas partes (Google, redes, directorios)."),
  li("En Instagram y TikTok enlaza a tu web en la biografía y menciona Mondéjar y Guadalajara en tus publicaciones."),
