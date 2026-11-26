@@ -16,7 +16,7 @@ function table(head,rows,widths){
   ...rows.map((r,ri)=>new TableRow({children:r.map((t,i)=>cell(t,i,false,ri%2==1))}))]});
 }
 const gap=()=>p("");
-const FORM_URL=process.env.FORM_URL||"";
+const FORM_URL=process.env.FORM_URL||"https://docs.google.com/forms/d/e/1FAIpQLSfdleDw3FB2LpqVEOtMw0vhTKFN4Y3LMxdscLN2QSEijzd1hQ/viewform";
 const formLink=(size)=>FORM_URL?new ExternalHyperlink({link:FORM_URL,children:[new TextRun({text:"ABRIR EL FORMULARIO",style:"Hyperlink",bold:true,size:size||24})]}):new TextRun({text:"[ENLACE DEL FORMULARIO]",bold:true,color:"C00000",size:size||24});
 const BS={style:BorderStyle.SINGLE,size:12,color:ROSE};
 const callout=(children)=>new Table({width:{size:W,type:WidthType.DXA},columnWidths:[W],rows:[new TableRow({children:[new TableCell({width:{size:W,type:WidthType.DXA},margins:{top:200,bottom:200,left:240,right:240},shading:{type:ShadingType.CLEAR,fill:LIGHT,color:"auto"},borders:{top:BS,bottom:BS,left:BS,right:BS},children})]})]});
