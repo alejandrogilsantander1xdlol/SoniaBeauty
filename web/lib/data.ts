@@ -38,7 +38,7 @@ export const site = {
 };
 
 export type Category = { id: string; image: string; name: L; short: L; description: L };
-export type Service = { id: string; cat: string; name: L; price: number; before?: number; minutes: number };
+export type Service = { id: string; cat: string; name: L; price: number; minutes: number };
 
 export const categories: Category[] = [
   {
@@ -106,55 +106,55 @@ export const categories: Category[] = [
   },
 ];
 
-const s = (id: string, cat: string, es: string, en: string, price: number, before: number | undefined, minutes: number): Service => ({
-  id, cat, name: { es, en }, price, before, minutes,
+const s = (id: string, cat: string, es: string, en: string, price: number, minutes: number): Service => ({
+  id, cat, name: { es, en }, price, minutes,
 });
 
-// Duraciones: las indicadas por Sonia en el formulario; el resto son estimaciones a confirmar (ver docs).
+// Duraciones: las indicadas por Sonia en el formulario. Las marcadas "estimada" están pendientes de confirmar.
 export const services: Service[] = [
-  s("mani-trad", "manicura", "Manicura tradicional", "Classic manicure", 16, 18, 45),
-  s("mani-semi", "manicura", "Manicura semipermanente", "Gel polish manicure", 19, 21, 60),
-  s("mani-dip", "manicura", "Manicura semipermanente dipping gel", "Dipping gel manicure", 26, 28, 60),
-  s("mani-ext", "manicura", "Extensión de uñas (acrygel, gel, acrílico)", "Nail extensions (acrygel, gel, acrylic)", 32, 35, 90),
-  s("mani-relleno", "manicura", "Relleno acrílico / gel", "Acrylic / gel infill", 19, 21, 60),
-  s("mani-retirar", "manicura", "Retirar esmalte semipermanente", "Gel polish removal", 6, 7, 15),
-  s("mani-retirada", "manicura", "Retirada completa de acrílico / gel", "Full acrylic / gel removal", 10, 13, 30),
-  s("mani-cab-trad", "manicura", "Manicura caballero tradicional", "Men's classic manicure", 18, 20, 30),
-  s("mani-cab-semi", "manicura", "Manicura caballero semipermanente", "Men's gel polish manicure", 19, 21, 45),
+  s("mani-trad", "manicura", "Manicura tradicional", "Classic manicure", 16, 45), // estimada
+  s("mani-semi", "manicura", "Manicura semipermanente", "Gel polish manicure", 19, 60),
+  s("mani-dip", "manicura", "Manicura semipermanente dipping gel", "Dipping gel manicure", 26, 60), // estimada
+  s("mani-ext", "manicura", "Extensión de uñas (acrygel, gel, acrílico)", "Nail extensions (acrygel, gel, acrylic)", 32, 90),
+  s("mani-relleno", "manicura", "Relleno acrílico / gel", "Acrylic / gel infill", 19, 60),
+  s("mani-retirar", "manicura", "Retirar esmalte semipermanente", "Gel polish removal", 6, 15), // estimada
+  s("mani-retirada", "manicura", "Retirada completa de acrílico / gel", "Full acrylic / gel removal", 10, 30), // estimada
+  s("mani-cab-trad", "manicura", "Manicura caballero tradicional", "Men's classic manicure", 18, 30), // estimada
+  s("mani-cab-semi", "manicura", "Manicura caballero semipermanente", "Men's gel polish manicure", 19, 45), // estimada
 
-  s("pedi-exp-trad", "pedicura", "Pedicura express tradicional", "Express pedicure, classic polish", 15, 17, 30),
-  s("pedi-exp-semi", "pedicura", "Pedicura express semipermanente", "Express pedicure, gel polish", 16, 18, 45),
-  s("pedi-comp-trad", "pedicura", "Pedicura completa tradicional", "Full pedicure, classic polish", 24, 26, 60),
-  s("pedi-comp-semi", "pedicura", "Pedicura completa semipermanente", "Full pedicure, gel polish", 31, 33, 60),
-  s("pedi-cab", "pedicura", "Pedicura caballero clásica", "Men's classic pedicure", 26, 28, 60),
-  s("pedi-cab-semi", "pedicura", "Pedicura caballero semipermanente", "Men's gel polish pedicure", 27, 29, 60),
-  s("pedi-retirar", "pedicura", "Retirar semipermanente pies", "Gel polish removal (feet)", 7, 8, 15),
-  s("pedi-reconst", "pedicura", "Reconstruir o alargar uña rota (pie)", "Broken toenail repair", 5, 6, 15),
+  s("pedi-exp-trad", "pedicura", "Pedicura express tradicional", "Express pedicure, classic polish", 15, 30), // estimada
+  s("pedi-exp-semi", "pedicura", "Pedicura express semipermanente", "Express pedicure, gel polish", 16, 45), // estimada
+  s("pedi-comp-trad", "pedicura", "Pedicura completa tradicional", "Full pedicure, classic polish", 24, 60), // estimada
+  s("pedi-comp-semi", "pedicura", "Pedicura completa semipermanente", "Full pedicure, gel polish", 31, 60),
+  s("pedi-cab", "pedicura", "Pedicura caballero clásica", "Men's classic pedicure", 26, 60), // estimada
+  s("pedi-cab-semi", "pedicura", "Pedicura caballero semipermanente", "Men's gel polish pedicure", 27, 60), // estimada
+  s("pedi-retirar", "pedicura", "Retirar semipermanente pies", "Gel polish removal (feet)", 7, 15), // estimada
+  s("pedi-reconst", "pedicura", "Reconstruir o alargar uña rota (pie)", "Broken toenail repair", 5, 15), // estimada
 
-  s("dep-cejas", "depilacion", "Cejas con hilo", "Eyebrow threading", 10, undefined, 20),
-  s("dep-labios", "depilacion", "Labios con hilo", "Upper lip threading", 7, undefined, 20),
-  s("dep-cara", "depilacion", "Cara completa con hilo", "Full face threading", 22, undefined, 40),
-  s("dep-axilas", "depilacion", "Axilas con cera", "Underarm wax", 7, 8, 15),
-  s("dep-medio-brazo", "depilacion", "Medio brazo con cera", "Half arm wax", 11, undefined, 20),
-  s("dep-brazos", "depilacion", "Brazos enteros con cera", "Full arm wax", 16, undefined, 30),
-  s("dep-medias-piernas", "depilacion", "Medias piernas con cera", "Half leg wax", 15, undefined, 30),
-  s("dep-piernas", "depilacion", "Piernas enteras con cera", "Full leg wax", 23, 25, 45),
-  s("dep-ingles", "depilacion", "Ingles con cera (bikini)", "Bikini wax", 15, 16, 20),
-  s("dep-integral", "depilacion", "Ingles con cera (integral)", "Full bikini (Brazilian) wax", 20, 21, 30),
+  s("dep-cejas", "depilacion", "Cejas con hilo", "Eyebrow threading", 10, 20),
+  s("dep-labios", "depilacion", "Labios con hilo", "Upper lip threading", 7, 20),
+  s("dep-cara", "depilacion", "Cara completa con hilo", "Full face threading", 22, 40), // estimada
+  s("dep-axilas", "depilacion", "Axilas con cera", "Underarm wax", 7, 15), // estimada
+  s("dep-medio-brazo", "depilacion", "Medio brazo con cera", "Half arm wax", 11, 20), // estimada
+  s("dep-brazos", "depilacion", "Brazos enteros con cera", "Full arm wax", 16, 30), // estimada
+  s("dep-medias-piernas", "depilacion", "Medias piernas con cera", "Half leg wax", 15, 30), // estimada
+  s("dep-piernas", "depilacion", "Piernas enteras con cera", "Full leg wax", 23, 45), // estimada
+  s("dep-ingles", "depilacion", "Ingles con cera (bikini)", "Bikini wax", 15, 20), // estimada
+  s("dep-integral", "depilacion", "Ingles con cera (integral)", "Full bikini (Brazilian) wax", 20, 30), // estimada
 
-  s("laminado", "cejas-pestanas", "Laminado y diseño de cejas", "Brow lamination & shaping", 20, 22, 45),
-  s("lifting", "cejas-pestanas", "Lifting de pestañas", "Lash lift", 22, undefined, 45),
+  s("laminado", "cejas-pestanas", "Laminado y diseño de cejas", "Brow lamination & shaping", 20, 45),
+  s("lifting", "cejas-pestanas", "Lifting de pestañas", "Lash lift", 22, 45),
 
-  s("madero-facial", "maderoterapia", "Maderoterapia facial", "Facial wood therapy", 25, undefined, 60),
-  s("madero-corporal", "maderoterapia", "Maderoterapia corporal", "Body wood therapy", 40, 45, 60),
+  s("madero-facial", "maderoterapia", "Maderoterapia facial", "Facial wood therapy", 25, 60), // estimada
+  s("madero-corporal", "maderoterapia", "Maderoterapia corporal", "Body wood therapy", 40, 60), // estimada
 
-  s("facial", "facial", "Higiene facial", "Facial cleansing", 35, undefined, 60),
-  s("facial-dermaplaning", "facial", "Limpieza facial con dermaplaning", "Facial with dermaplaning", 45, undefined, 60),
-  s("facial-profunda", "facial", "Higiene facial profunda (microdermoabrasión)", "Deep facial (microdermabrasion)", 55, 60, 60),
-  s("facial-dermapen", "facial", "Higiene facial nutritiva (Dermapen)", "Nourishing facial (Dermapen)", 65, undefined, 60),
+  s("facial", "facial", "Higiene facial", "Facial cleansing", 35, 60),
+  s("facial-dermaplaning", "facial", "Limpieza facial con dermaplaning", "Facial with dermaplaning", 45, 60),
+  s("facial-profunda", "facial", "Higiene facial profunda (microdermoabrasión)", "Deep facial (microdermabrasion)", 55, 60),
+  s("facial-dermapen", "facial", "Higiene facial nutritiva (Dermapen)", "Nourishing facial (Dermapen)", 65, 60),
 
-  s("spa-manos", "spa", "Spa de manos", "Hand spa", 56, 59, 60),
-  s("spa-pies", "spa", "Spa de pies", "Foot spa", 65, 67, 60),
+  s("spa-manos", "spa", "Spa de manos", "Hand spa", 56, 60), // estimada
+  s("spa-pies", "spa", "Spa de pies", "Foot spa", 65, 60), // estimada
 ];
 
 // Testimonios: EJEMPLOS de maqueta. Se sustituyen por reseñas reales (Google) antes de publicar.

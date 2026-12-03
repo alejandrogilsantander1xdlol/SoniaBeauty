@@ -47,7 +47,6 @@ export default function PriceMenu({ locale }: { locale: Locale }) {
                 <span className="menu__meta">{s.minutes} {d.min}</span>
               </div>
               <div className="menu__price">
-                {s.before ? <s aria-label={`${d.before} ${euro(s.before, locale)}`}>{euro(s.before, locale)}</s> : null}
                 {euro(s.price, locale)}
               </div>
               <Link href={`/${locale}/reservar/?s=${s.id}`} className="btn btn--ghost btn--sm">{d.book}</Link>
