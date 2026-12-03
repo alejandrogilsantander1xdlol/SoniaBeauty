@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Assistant from "@/components/Assistant";
+import LinkBehavior from "@/components/LinkBehavior";
 import { locales, site, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
 
@@ -67,6 +68,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <main>{children}</main>
         <Footer locale={locale} />
         <Assistant locale={locale} />
+        <LinkBehavior />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(locale)) }} />
       </body>
     </html>

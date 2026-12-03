@@ -40,10 +40,20 @@ window.SBSInit = function () {
   function reveal() {
     var els = $$(".reveal:not(.is-in)");
     if (!("IntersectionObserver" in window)) { els.forEach(function (e) { e.classList.add("is-in"); }); return; }
+    // Filas que se deslizan de lado (testimonios en el móvil): se observa la fila entera
+    var keys = [], groups = [];
+    els.forEach(function (e) {
+      var p = e.parentElement, key = p && getComputedStyle(p).overflowX !== "visible" ? p : e, i = keys.indexOf(key);
+      if (i < 0) { keys.push(key); groups.push([e]); } else groups[i].push(e);
+    });
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        groups[keys.indexOf(en.target)].forEach(function (e) { e.classList.add("is-in"); });
+        io.unobserve(en.target);
+      });
     }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
-    els.forEach(function (e) { io.observe(e); });
+    keys.forEach(function (k) { io.observe(k); });
   }
   reveal();
 
@@ -81,6 +91,26 @@ window.SBSInit = function () {
   }, sig);
   syncHash();
 
+  /* ---------- Enlaces: saltos internos con JS (iPhone) y externos sin pestaña nueva en móvil ---------- */
+  var desktop = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    var href = a.getAttribute("href");
+    if (/^https?:/i.test(href)) {
+      if (desktop) { e.preventDefault(); window.open(a.href, "_blank", "noopener"); }
+      return;
+    }
+    var hash = a.hash, id = hash ? decodeURIComponent(hash.slice(1)) : "";
+    if (!id || id.indexOf("precios-") === 0 || a.pathname !== location.pathname) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    document.body.style.overflow = "";
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, sig);
+
   /* ---------- Asistente (maqueta: respuestas fijas) ---------- */
   var A = T.assistant;
   var fab = $(".assistant-fab");
@@ -108,7 +138,7 @@ window.SBSInit = function () {
     chat.innerHTML = '<div class="assistant-panel__head"><span class="assistant-fab__icon">' + icon + "</span><div><strong>" + esc(A.title) +
       "</strong><small>● " + esc(A.status) + '</small></div><button class="assistant-panel__close" type="button" aria-label="×">×</button></div>' +
       '<div class="assistant-panel__body" aria-live="polite"></div>' +
-      '<div class="assistant-panel__actions"><a class="btn btn--primary" href="' + bookHref + '">' + esc(A.book) + '</a><a class="btn btn--ghost" target="_blank" rel="noopener noreferrer" href="' + site.whatsapp + '">WhatsApp</a></div>' +
+      '<div class="assistant-panel__actions"><a class="btn btn--primary" href="' + bookHref + '">' + esc(A.book) + '</a><a class="btn btn--ghost" rel="noopener noreferrer" href="' + site.whatsapp + '">WhatsApp</a></div>' +
       '<form class="assistant-panel__form"><input placeholder="' + esc(A.placeholder) + '" aria-label="' + esc(A.placeholder) + '"><button type="submit" aria-label="' + esc(A.send) + '">' + send + "</button></form>";
     document.body.appendChild(chat);
     if (fab) fab.style.display = "none";

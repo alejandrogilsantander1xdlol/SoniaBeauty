@@ -19,14 +19,14 @@ export default function Footer({ locale }: { locale: Locale }) {
             <ul>
               <li>{site.address.street}</li>
               <li>{site.address.zip} {site.address.city} ({site.address.province})</li>
-              <li><a className="link-underline" href={site.mapsUrl} target="_blank" rel="noopener noreferrer">{d.visit.directions} →</a></li>
+              <li><a className="link-underline" href={site.mapsUrl} rel="noopener noreferrer">{d.visit.directions} →</a></li>
             </ul>
           </div>
           <div>
             <h4>{d.visit.contact}</h4>
             <ul>
               <li><a className="link-underline" href={`tel:${site.phoneE164}`}>{site.phoneDisplay}</a></li>
-              <li><a className="link-underline" href={site.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
+              <li><a className="link-underline" href={site.whatsapp} rel="noopener noreferrer">WhatsApp</a></li>
               <li><a className="link-underline" href={`mailto:${site.email}`}>{site.email}</a></li>
             </ul>
           </div>
@@ -34,7 +34,7 @@ export default function Footer({ locale }: { locale: Locale }) {
             <h4>Social</h4>
             <ul>
               {site.social.map((s) => (
-                <li key={s.name}><a className="link-underline" href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a></li>
+                <li key={s.name}><a className="link-underline" href={s.url} rel="noopener noreferrer">{s.name}</a></li>
               ))}
             </ul>
           </div>

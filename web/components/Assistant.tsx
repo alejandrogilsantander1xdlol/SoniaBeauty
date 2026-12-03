@@ -62,7 +62,7 @@ export default function Assistant({ locale }: { locale: Locale }) {
       </div>
       <div className="assistant-panel__actions">
         <Link href={`/${locale}/reservar/`} className="btn btn--primary">{d.book}</Link>
-        <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn--ghost"><IconWhatsApp size={15} /> WhatsApp</a>
+        <a href={site.whatsapp} rel="noopener noreferrer" className="btn btn--ghost"><IconWhatsApp size={15} /> WhatsApp</a>
       </div>
       <form className="assistant-panel__form" onSubmit={(e) => { e.preventDefault(); ask(input); }}>
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={d.placeholder} aria-label={d.placeholder} />

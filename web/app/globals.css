@@ -326,7 +326,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .visit__block p { margin: 0; font-family: var(--serif); font-size: 23px; line-height: 1.4; }
 .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .pill { border: 1px solid var(--line); border-radius: 999px; padding: 6px 16px; font-size: 14px; background: var(--white); }
-@media (max-width: 860px) { .visit { grid-template-columns: 1fr; } .visit__img { min-height: 240px; aspect-ratio: 16 / 10; } }
+@media (max-width: 860px) { .visit { grid-template-columns: minmax(0, 1fr); } .visit__img { min-height: 0; aspect-ratio: 16 / 10; } }
 
 /* ---------- FAQ ---------- */
 .faq { max-width: 860px; margin: 0 auto; }
@@ -385,7 +385,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .assistant-panel__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 18px 10px; }
 .assistant-panel__actions .btn { min-height: 42px; padding: 0 10px; font-size: 11px; letter-spacing: .14em; }
 .assistant-panel__form { display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
-.assistant-panel__form input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 0 16px; height: 44px; font: inherit; font-size: 15px; color: var(--ink); }
+.assistant-panel__form input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 0 16px; height: 44px; font: inherit; font-size: 16px; color: var(--ink); }
 .assistant-panel__form button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--espresso); color: var(--champagne); display: grid; place-items: center; }
 @media (max-width: 560px) { .assistant-fab__label { display: none; } .assistant-fab { padding: 8px; } }
 
@@ -414,6 +414,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .booking h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 3.6vw, 40px); margin: 0 0 20px; line-height: 1.1; }
 .svc-group { border-top: 1px solid var(--line); }
 .svc-group summary { list-style: none; cursor: pointer; padding: 16px 0; display: flex; align-items: center; gap: 14px; font-family: var(--serif); font-size: 23px; }
+.svc-group summary::-webkit-details-marker { display: none; }
 .svc-group summary::-webkit-details-marker { display: none; }
 .svc-group summary img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
 .svc-group summary::after { content: "+"; margin-left: auto; font-family: var(--sans); color: var(--golden); font-size: 22px; transition: transform .3s; }

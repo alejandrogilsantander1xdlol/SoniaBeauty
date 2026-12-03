@@ -156,7 +156,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
           <div className="reviews__foot reveal">
             {testimonialsAreExamples && <p className="reviews__note">{d.reviews.exampleNote}</p>}
-            <a href={site.reviewUrl || "#opiniones"} className="btn btn--ghost" {...(site.reviewUrl ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{d.reviews.cta}</a>
+            <a href={site.reviewUrl || "#opiniones"} className="btn btn--ghost" {...(site.reviewUrl ? { rel: "noopener noreferrer" } : {})}>{d.reviews.cta}</a>
           </div>
         </div>
       </section>
@@ -206,8 +206,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                 <div className="pills">{site.payments[locale].map((p) => <span key={p} className="pill">{p}</span>)}</div>
               </div>
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--sm">{d.visit.directions}</a>
-                <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn--ghost btn--sm"><IconWhatsApp size={15} /> {site.phoneDisplay}</a>
+                <a href={site.mapsUrl} rel="noopener noreferrer" className="btn btn--primary btn--sm">{d.visit.directions}</a>
+                <a href={site.whatsapp} rel="noopener noreferrer" className="btn btn--ghost btn--sm"><IconWhatsApp size={15} /> {site.phoneDisplay}</a>
               </div>
             </div>
           </div>

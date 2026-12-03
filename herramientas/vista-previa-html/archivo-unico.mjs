@@ -90,6 +90,10 @@ window.SBS_SINGLE = true;
     if (!m) return false;
     var file = m[1] || current, v = V[file];
     if (!v) return false;
+    if (file === current && !m[2] && m[3] && m[3].length > 1) {
+      var t = document.getElementById(decodeURIComponent(m[3].slice(1)));
+      if (t) { document.body.style.overflow = ""; t.scrollIntoView({ behavior: "smooth", block: "start" }); return true; }
+    }
     if (ctl) ctl.abort();
     document.documentElement.lang = v.lang;
     document.title = v.title.replace(/&amp;/g, "&");
