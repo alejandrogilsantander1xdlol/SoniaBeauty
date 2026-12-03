@@ -1,8 +1,9 @@
 /* Sonia Beauty Studio – versión HTML (sin servidor).
    Reproduce la interacción de la web Next.js con JavaScript simple.
    window.SBS = { site, categories, services, dict } se inyecta al exportar. */
-(function () {
+window.SBSInit = function () {
   "use strict";
+  var ac = new AbortController(), sig = { signal: ac.signal };
   var D = window.SBS;
   var lang = document.documentElement.lang === "en" ? "en" : "es";
   var T = D.dict[lang];
@@ -19,7 +20,7 @@
   /* ---------- Cabecera y menú móvil ---------- */
   var header = $(".header");
   function onScroll() { if (header) header.classList.toggle("is-scrolled", window.scrollY > 24); }
-  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("scroll", onScroll, { passive: true, signal: ac.signal });
   onScroll();
   var menu = $(".mobile-menu");
   function setMenu(open) {
@@ -65,7 +66,7 @@
   }
   $$(".menu__tab").forEach(function (b) { b.addEventListener("click", function () { renderMenu(b.id.replace("tab-", "")); }); });
   function syncHash() { var m = location.hash.match(/^#precios-(.+)$/); if (m) renderMenu(m[1]); }
-  window.addEventListener("hashchange", syncHash);
+  window.addEventListener("hashchange", syncHash, sig);
   syncHash();
 
   /* ---------- Asistente (maqueta: respuestas fijas) ---------- */
@@ -105,7 +106,7 @@
   }
   function closeChat() { if (!chat) return; chat.remove(); chat = null; if (fab) fab.style.display = ""; }
   if (fab) fab.addEventListener("click", openChat);
-  window.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeChat(); setMenu(false); } });
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeChat(); setMenu(false); } }, sig);
 
   /* ---------- Reserva (maqueta: no envía nada) ---------- */
   var card = $(".booking__card");
@@ -123,7 +124,7 @@
     var label = function (key, o) { return new Intl.DateTimeFormat(dl, o).format(parse(key)); };
     var now = new Date();
     var st = { step: 0, svc: null, day: null, time: null, form: { name: "", phone: "", email: "", notes: "", consent: false }, err: {} };
-    var q = new URLSearchParams(location.search).get("s");
+    var q = new URLSearchParams(window.SBS_QUERY != null ? window.SBS_QUERY : location.search).get("s");
     if (q && D.services.some(function (s) { return s.id === q; })) { st.svc = q; st.step = 1; }
 
     var days = [];
@@ -217,4 +218,6 @@
     }
     render();
   }
-})();
+  return ac;
+};
+if (!window.SBS_SINGLE) window.SBSInit();
