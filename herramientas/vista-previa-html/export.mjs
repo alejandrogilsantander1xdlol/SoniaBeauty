@@ -1,6 +1,8 @@
-// Convierte la web exportada (web/out) en una versión HTML que se abre con doble clic
-// (sin servidor ni Node): rutas relativas, páginas planas y JS simple (app.js).
-// Uso: npm run html   → genera ../web-html/ y docs/web/Sonia_Beauty_Studio_web_HTML.zip
+// Herramienta SOLO de vista previa: no forma parte de la web (Next.js, carpeta web/).
+// Toma la web compilada (web/out) y genera una copia HTML que se abre con doble clic,
+// para revisar el diseño sin servidor. Uso (desde la raíz del repositorio):
+//   cd web && npx next build && cd .. && node herramientas/vista-previa-html/export.mjs
+// Genera docs/web/Sonia_Beauty_Studio_web_HTML.zip
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -8,11 +10,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const ts = require("typescript");
 const here = path.dirname(fileURLToPath(import.meta.url));
-const web = path.resolve(here, "..");
+const web = path.resolve(here, "..", "..", "web");
+const ts = createRequire(path.join(web, "package.json"))("typescript");
 const out = path.join(web, "out");
-const dest = path.resolve(web, "..", "web-html");
+const dest = path.join(here, "salida", "Sonia_Beauty_Studio_web_HTML");
 const zipPath = path.resolve(web, "..", "docs", "web", "Sonia_Beauty_Studio_web_HTML.zip");
 
 // 1) Datos y textos desde lib/*.ts
@@ -96,5 +98,6 @@ fs.writeFileSync(path.join(dest, "LEEME.txt"),
 fs.mkdirSync(path.dirname(zipPath), { recursive: true });
 fs.rmSync(zipPath, { force: true });
 execFileSync("zip", ["-qr", zipPath, path.basename(dest)], { cwd: path.dirname(dest) });
+fs.rmSync(path.dirname(dest), { recursive: true, force: true });
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log("HTML:", dest, "\nZIP:", zipPath, "\nCSS:", [...cssFiles].join(", "));

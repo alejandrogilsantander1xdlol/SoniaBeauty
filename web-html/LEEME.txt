@@ -1,5 +1,0 @@
-Sonia Beauty Studio - web en HTML (maqueta)
-
-Abre index.html con doble clic (version en ingles: en.html).
-No necesita internet ni instalar nada. La reserva es una simulacion: no envia datos.
-Para publicarla, sube esta carpeta completa a cualquier hosting.
