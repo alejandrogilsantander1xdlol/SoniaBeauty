@@ -85,7 +85,11 @@ export default function Booking({ locale }: { locale: Locale }) {
 
   return (
     <div className="booking__card">
+      <Link href={`/${locale}/`} className="booking__close" aria-label={d.close} title={d.close}>
+        <span aria-hidden="true">×</span>
+      </Link>
       <div className="booking__main">
+        <Link href={`/${locale}/`} className="booking__back">← {d.home}</Link>
         <span className="eyebrow">{site.name}</span>
         <div><span className="booking__demo">{d.demo}</span></div>
 

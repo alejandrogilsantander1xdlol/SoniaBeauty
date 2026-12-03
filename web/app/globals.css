@@ -34,6 +34,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+[id] { scroll-margin-top: 84px; }
 body {
   margin: 0;
   background: var(--ivory);
@@ -151,7 +152,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* ---------- Hero ---------- */
-.hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding: 120px 0 72px; overflow: hidden; }
+.hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 120px 0 72px; overflow: hidden; }
 .hero::before { /* manchas tipo acuarela del flyer */
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
@@ -364,7 +365,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .assistant-fab__pulse { position: absolute; left: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 0 0 rgba(185, 150, 104, .6); animation: pulse 2.6s infinite; pointer-events: none; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(185, 150, 104, .55); } 70% { box-shadow: 0 0 0 16px rgba(185, 150, 104, 0); } 100% { box-shadow: 0 0 0 0 rgba(185, 150, 104, 0); } }
 .assistant-panel {
-  position: fixed; right: 20px; bottom: 20px; z-index: 55; width: min(390px, calc(100vw - 32px)); height: min(600px, calc(100svh - 40px));
+  position: fixed; right: 20px; bottom: 20px; z-index: 55; width: min(390px, calc(100vw - 32px)); height: min(600px, calc(100vh - 40px)); height: min(600px, calc(100svh - 40px));
   background: var(--ivory); border-radius: 22px; box-shadow: 0 40px 80px -30px rgba(54, 36, 18, .6); display: flex; flex-direction: column; overflow: hidden;
   transform-origin: bottom right; animation: panelIn .45s var(--ease) both;
 }
@@ -389,9 +390,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 560px) { .assistant-fab__label { display: none; } .assistant-fab { padding: 8px; } }
 
 /* ---------- Reserva ---------- */
-.booking { padding: 120px 0 80px; min-height: 100svh; }
-.booking__card { background: var(--white); border-radius: 24px; box-shadow: 0 40px 80px -50px rgba(54, 36, 18, .45); overflow: hidden; display: grid; grid-template-columns: 1fr 320px; }
+.booking { padding: 120px 0 80px; min-height: 100vh; min-height: 100svh; }
+.booking__card { position: relative; background: var(--white); border-radius: 24px; box-shadow: 0 40px 80px -50px rgba(54, 36, 18, .45); overflow: hidden; display: grid; grid-template-columns: 1fr 320px; }
 .booking__main { padding: clamp(24px, 4vw, 48px); min-width: 0; }
+.booking__back { display: flex; width: fit-content; align-items: center; gap: 6px; margin-bottom: 18px; font-size: 12.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--golden); font-weight: 400; }
+.booking__back:hover { color: var(--espresso); }
+.booking__close {
+  position: absolute; top: 16px; right: 16px; z-index: 2; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 26px; line-height: 1; font-weight: 300;
+  background: var(--white); color: var(--espresso); border: 1px solid var(--line); box-shadow: 0 8px 20px -12px rgba(54, 36, 18, .4);
+  transition: background-color .3s var(--ease), color .3s var(--ease), transform .3s var(--ease);
+}
+.booking__close:hover { background: var(--espresso); color: var(--champagne); transform: rotate(90deg); }
 .booking__aside { background: var(--champagne); padding: clamp(24px, 3vw, 36px); border-left: 1px solid var(--line); }
 .booking__demo { display: inline-block; font-size: 12px; letter-spacing: .06em; background: var(--champagne); color: var(--golden); border-radius: 999px; padding: 5px 14px; margin-top: 14px; }
 .progress { display: flex; gap: 8px; margin: 30px 0 34px; }
@@ -458,7 +468,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .legal__body p, .legal__body li { color: var(--ink-soft); }
 
 /* ---------- Página de redirección ---------- */
-.splash { min-height: 100svh; display: grid; place-items: center; text-align: center; padding: 24px; }
+.splash { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; text-align: center; padding: 24px; }
 .splash__logo { width: min(320px, 80vw); color: var(--espresso); margin: 0 auto 24px; animation: logoIn 1.2s var(--ease) both; }
 .splash__logo svg { width: 100%; height: auto; }
 .splash__links { display: flex; gap: 12px; justify-content: center; }

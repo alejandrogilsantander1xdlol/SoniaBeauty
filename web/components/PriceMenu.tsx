@@ -16,7 +16,23 @@ export default function PriceMenu({ locale }: { locale: Locale }) {
     };
     sync();
     window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    // Clic en una tarjeta de "Nuestros servicios": se gestiona aquí para no depender
+    // del salto a ancla del navegador (en Safari de iPhone no siempre funciona).
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.('a[href^="#precios-"]') as HTMLAnchorElement | null;
+      if (!a) return;
+      const id = a.getAttribute("href")!.slice("#precios-".length);
+      if (!categories.some((c) => c.id === id)) return;
+      e.preventDefault();
+      setActive(id);
+      history.replaceState(null, "", `#precios-${id}`);
+      document.getElementById("precios")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      document.removeEventListener("click", onClick);
+    };
   }, []);
 
   const cat = categories.find((c) => c.id === active)!;

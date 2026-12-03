@@ -67,6 +67,18 @@ window.SBSInit = function () {
   $$(".menu__tab").forEach(function (b) { b.addEventListener("click", function () { renderMenu(b.id.replace("tab-", "")); }); });
   function syncHash() { var m = location.hash.match(/^#precios-(.+)$/); if (m) renderMenu(m[1]); }
   window.addEventListener("hashchange", syncHash, sig);
+  // Tarjetas de "Nuestros servicios": abrir la categoría y bajar a precios sin depender del ancla
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#precios-"]');
+    if (!a || !panel) return;
+    var id = a.getAttribute("href").slice(9);
+    if (!D.categories.some(function (c) { return c.id === id; })) return;
+    e.preventDefault();
+    renderMenu(id);
+    try { history.replaceState(null, "", "#precios-" + id); } catch (err) {}
+    var sec = document.getElementById("precios");
+    if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, sig);
   syncHash();
 
   /* ---------- Asistente (maqueta: respuestas fijas) ---------- */
@@ -150,7 +162,9 @@ window.SBSInit = function () {
       var s = svcOf();
       var cat = s ? D.categories.filter(function (c) { return c.id === s.cat; })[0] : null;
       if (st.step === 1 && !st.day) { var f = days.filter(function (x) { return x.open; })[0]; st.day = f ? f.key : null; }
-      var h = '<div class="booking__main"><span class="eyebrow">' + esc(site.name) + '</span><div><span class="booking__demo">' + esc(B.demo) + "</span></div>";
+      var home = lang === "en" ? "en.html" : "index.html";
+      var h = '<a class="booking__close" href="' + home + '" aria-label="' + esc(B.close) + '" title="' + esc(B.close) + '"><span aria-hidden="true">×</span></a>' +
+        '<div class="booking__main"><a class="booking__back" href="' + home + '">← ' + esc(B.home) + '</a><span class="eyebrow">' + esc(site.name) + '</span><div><span class="booking__demo">' + esc(B.demo) + "</span></div>";
       h += '<ol class="progress" style="list-style:none;padding:0">' + B.steps.map(function (l, i) {
         return '<li class="progress__step' + (i < st.step ? " is-done" : "") + (i === st.step ? " is-current" : "") + '"><div class="progress__bar"><i></i></div><div class="progress__label">' + esc(l) + "</div></li>";
       }).join("") + "</ol>";
