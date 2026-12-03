@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "npx serve out"
+    "start": "npx serve out",
+    "html": "next build && node html-export/export.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.0",
