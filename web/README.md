@@ -34,3 +34,16 @@ npm run build
 ## Pendiente para la fase 2
 
 Reservas reales con Google Calendar, panel de control, asistente con IA, recordatorios por correo y WhatsApp Business, reseñas reales de Google y fotos reales.
+
+## Publicación (Vercel)
+
+- Enlace provisional: https://sonia-beauty-studio.vercel.app (proyecto `sonia-beauty-studio`).
+- Se publica la carpeta `out/` ya compilada (web estática):
+  ```bash
+  npx next build
+  mkdir -p /tmp/sonia-beauty-studio && cp -r out/. /tmp/sonia-beauty-studio/
+  cd /tmp/sonia-beauty-studio && npx vercel deploy --prod --yes
+  ```
+  La carpeta debe llamarse `sonia-beauty-studio` para que actualice el mismo proyecto.
+- Mientras sea versión de revisión, `hideFromSearch = true` en `lib/data.ts` (Google no la indexa).
+  Al publicar la versión final: ponerlo en `false`, conectar el dominio soniaestudiodebelleza.es en Vercel y volver a publicar.
