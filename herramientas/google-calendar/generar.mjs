@@ -39,6 +39,7 @@ const config = {
 };
 const table = Object.fromEntries(services.map((s) => [s.id, { name: s.name.es, names: s.name, minutes: s.minutes, price: s.price }]));
 config.whatsapp = site.whatsapp;
+config.whatsappPhone = "+" + site.whatsapp.replace(/\D/g, "");
 
 // Textos del correo de recordatorio en los 4 idiomas de la web ({name}, {when}, {date}, {time}…)
 const reminder = {
@@ -123,8 +124,11 @@ function doPost(e) {
     var clash = cal.getEvents(start, new Date(end.getTime() + CONFIG.bufferMinutes * 60000)).some(counts_);
     if (clash) return json_({ ok: false, error: "busy" });
     var names = list.map(function (x) { return x.name; });
+    var when = whenText_(start, end);
     var description = [
       "Reserva hecha desde la web.",
+      "",
+      "Fecha y hora: " + when,
       "",
       "Clienta: " + name,
       "Teléfono: " + phone,
@@ -158,6 +162,7 @@ function doPost(e) {
     ev.setTag("services", ids.join(","));
     if (left <= 24 * 3600000) ev.setTag("r24", "1");
     if (left <= 3 * 3600000) ev.setTag("r3", "1");
+    avisarSonia_({ name: name, phone: phone, email: email, names: names, when: when, minutes: minutes, price: price, notes: notes });
     return json_({ ok: true, id: ev.getId() });
   } catch (err) {
     return json_({ ok: false, error: "server" });
@@ -255,6 +260,61 @@ function counts_(ev) {
   try { return ev.getMyStatus() !== CalendarApp.GuestStatus.NO; } catch (err) { return true; }
 }
 
+// «lunes 14/12/2026, de 15:30 a 16:30 (hora de España)»
+function whenText_(start, end) {
+  var tz = CONFIG.timeZone;
+  var days = ["", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+  return days[Number(Utilities.formatDate(start, tz, "u"))] + " " + Utilities.formatDate(start, tz, "dd/MM/yyyy") +
+    ", de " + Utilities.formatDate(start, tz, "HH:mm") + " a " + Utilities.formatDate(end, tz, "HH:mm") + " (hora de España)";
+}
+
+// Aviso a Sonia de cada reserva nueva: WhatsApp (CallMeBot, gratis) + correo de respaldo.
+// La clave de CallMeBot NO va en el código: se guarda en Configuración del proyecto → Propiedades del script,
+// con el nombre CALLMEBOT_APIKEY. Si falta o CallMeBot falla, la reserva se guarda igual y llega el correo.
+function avisarSonia_(r) {
+  var text = "Nueva reserva web\\n" +
+    "Clienta: " + r.name + "\\n" +
+    "Tel: " + r.phone + "\\n" +
+    "Cuándo: " + r.when + "\\n" +
+    "Servicios: " + r.names.join(" + ") + "\\n" +
+    "Duración: " + r.minutes + " min · Total: " + r.price + " €" +
+    (r.notes ? "\\nNotas: " + r.notes : "");
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty("CALLMEBOT_APIKEY");
+  var to = props.getProperty("CALLMEBOT_PHONE") || CONFIG.whatsappPhone;
+  var waOk = false;
+  if (key) {
+    try {
+      var res = UrlFetchApp.fetch("https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(to) +
+        "&text=" + encodeURIComponent(text) + "&apikey=" + encodeURIComponent(key), { muteHttpExceptions: true });
+      waOk = res.getResponseCode() === 200;
+      if (!waOk) Logger.log("CallMeBot respondió " + res.getResponseCode() + ": " + res.getContentText().slice(0, 300));
+    } catch (err) {
+      Logger.log("CallMeBot falló: " + err);
+    }
+  }
+  try {
+    MailApp.sendEmail({
+      to: calendar_().getId(),
+      subject: "Nueva reserva: " + r.name + " · " + r.when,
+      body: text + "\\n\\nCorreo de la clienta: " + r.email + "\\n\\nLa cita ya está en tu Google Calendar." +
+        (key && !waOk ? "\\n\\n(El aviso por WhatsApp no se pudo enviar esta vez.)" : ""),
+      name: CONFIG.businessName,
+    });
+  } catch (err) {
+    Logger.log("Correo a Sonia falló: " + err);
+  }
+  return waOk;
+}
+
+// Prueba del aviso a Sonia (botón Ejecutar): manda un WhatsApp y un correo de ejemplo.
+function probarAviso() {
+  var start = new Date(Date.now() + 86400000), end = new Date(start.getTime() + 3600000);
+  var ok = avisarSonia_({ name: "Clienta de prueba", phone: "600 000 000", email: "prueba@ejemplo.com",
+    names: ["Manicura semipermanente"], when: whenText_(start, end), minutes: 60, price: 19, notes: "" });
+  Logger.log(ok ? "WhatsApp enviado. Revisa también el correo." : "WhatsApp NO enviado (revisa CALLMEBOT_APIKEY). El correo sí se ha enviado.");
+}
+
 function calendar_() {
   return CONFIG.calendarId === "primary" ? CalendarApp.getDefaultCalendar() : CalendarApp.getCalendarById(CONFIG.calendarId);
 }
@@ -282,6 +342,7 @@ const manifest = {
     "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/script.send_mail",
     "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.external_request",
   ],
   webapp: { executeAs: "USER_DEPLOYING", access: "ANYONE_ANONYMOUS" },
 };

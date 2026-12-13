@@ -43,6 +43,7 @@ La reserva se conecta al Google Calendar de Sonia mediante un script de Google (
   - Si está vacía, la reserva funciona como maqueta: no envía nada y todas las horas salen libres.
   - Con la URL, la web lee las horas ocupadas y el script vuelve a comprobar el hueco antes de crear el evento. El evento invita a la clienta por correo.
 - Recordatorios por correo a la clienta 24 h y 3 h antes, en su idioma: función `enviarRecordatorios`, programada cada 15 minutos al ejecutar `configurar` una vez en la cuenta de Sonia. Los de WhatsApp los envía Sonia a mano.
+- Aviso a Sonia en cada reserva: WhatsApp gratis con CallMeBot (clave en las Propiedades del script, `CALLMEBOT_APIKEY`) y correo de respaldo. La invitación incluye la hora de España.
 
 ## Pendiente para la fase 2
 
