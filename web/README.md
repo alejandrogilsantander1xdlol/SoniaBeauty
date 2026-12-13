@@ -33,9 +33,19 @@ npm run build
 - Estilos y colores: `app/globals.css`
 - Imágenes: `public/img/` (generadas con IA; se sustituyen por fotos reales del salón)
 
+## Reservas reales (Google Calendar)
+
+La reserva se conecta al Google Calendar de Sonia mediante un script de Google (Apps Script) que vive en su cuenta:
+
+- El programa está en `docs/google-calendar/Codigo.gs`. Se genera desde `lib/data.ts` con `node herramientas/google-calendar/generar.mjs`, para que servicios, duraciones, precios, horario y festivos coincidan siempre con la web.
+- Los pasos para instalarlo en la cuenta de Sonia están en `docs/google-calendar/INSTRUCCIONES.md`.
+- La URL del script (termina en `/exec`) se pone en `site.booking.calendarUrl` de `lib/data.ts`.
+  - Si está vacía, la reserva funciona como maqueta: no envía nada y todas las horas salen libres.
+  - Con la URL, la web lee las horas ocupadas y el script vuelve a comprobar el hueco antes de crear el evento. El evento invita a la clienta por correo.
+
 ## Pendiente para la fase 2
 
-Reservas reales con Google Calendar, panel de control, asistente con IA, recordatorios por correo y WhatsApp Business, reseñas reales de Google y fotos reales.
+Panel de control, recordatorios automáticos (correo y WhatsApp Business), reseñas reales de Google y fotos reales.
 
 ## Publicación (Vercel)
 

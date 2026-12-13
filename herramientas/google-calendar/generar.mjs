@@ -1,0 +1,200 @@
+// Genera el script de Google (Apps Script) que conecta la web con el Google Calendar de Sonia.
+// Toma servicios, horario y festivos de web/lib/data.ts para que coincidan siempre con la web.
+// Uso (desde la raíz del repositorio):  node herramientas/google-calendar/generar.mjs
+// Resultado: docs/google-calendar/Codigo.gs y docs/google-calendar/appsscript.json
+// Si cambian servicios, precios, horario o festivos: volver a generar y pegar Codigo.gs de nuevo
+// en el proyecto de Apps Script (Implementar → Gestionar implementaciones → Editar → Nueva versión).
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, "..", "..");
+const web = path.join(root, "web");
+const ts = createRequire(path.join(web, "package.json"))("typescript");
+
+const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "sbs-gas-"));
+const src = fs.readFileSync(path.join(web, "lib", "data.ts"), "utf8");
+fs.writeFileSync(path.join(tmp, "data.js"), ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 } }).outputText);
+const { site, services } = require(path.join(tmp, "data.js"));
+fs.rmSync(tmp, { recursive: true, force: true });
+
+const config = {
+  calendarId: "primary",
+  timeZone: "Europe/Madrid",
+  businessName: site.name,
+  address: `${site.address.street}, ${site.address.zip} ${site.address.city} (${site.address.province})`,
+  phone: site.phoneDisplay,
+  open: site.hours.open,
+  close: site.hours.close,
+  days: site.hours.days,
+  slotStepMinutes: site.booking.slotStepMinutes,
+  minAdvanceMinutes: site.booking.minAdvanceMinutes,
+  bufferMinutes: site.booking.bufferMinutes,
+  daysAhead: site.booking.daysAhead,
+  closedDates: site.booking.closedDates,
+};
+const table = Object.fromEntries(services.map((s) => [s.id, { name: s.name.es, minutes: s.minutes, price: s.price }]));
+
+const code = `// Reservas web de ${site.name} → Google Calendar
+// GENERADO AUTOMÁTICAMENTE desde web/lib/data.ts (herramientas/google-calendar/generar.mjs). No editar a mano.
+//
+// Qué hace:
+//  - GET  ?action=busy&from=AAAA-MM-DD&to=AAAA-MM-DD → horas ocupadas del calendario (solo inicio y fin, sin detalles).
+//  - POST (JSON) → comprueba la reserva, vuelve a mirar que el hueco esté libre y crea el evento en el calendario,
+//    invitando a la clienta por correo.
+
+var CONFIG = ${JSON.stringify(config, null, 2)};
+
+var SERVICES = ${JSON.stringify(table, null, 2)};
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  try {
+    if (p.action === "busy") return json_(busyBetween_(p.from, p.to));
+    return json_({ ok: true, service: "reservas" });
+  } catch (err) {
+    return json_({ ok: false, error: "server" });
+  }
+}
+
+function doPost(e) {
+  var b;
+  try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json_({ ok: false, error: "invalid" }); }
+  if (b.website) return json_({ ok: true }); // robot: se ignora sin avisar
+
+  // --- Datos de la clienta ---
+  var name = String(b.name || "").trim().slice(0, 80);
+  var phone = String(b.phone || "").trim().slice(0, 30);
+  var email = String(b.email || "").trim().slice(0, 120);
+  var notes = String(b.notes || "").trim().slice(0, 500);
+  if (name.length < 2 || phone.replace(/\\D/g, "").length < 9 || !/^\\S+@\\S+\\.\\S+$/.test(email) || b.consent !== true) return json_({ ok: false, error: "invalid" });
+
+  // --- Servicios (duración y precio salen de esta tabla, no del navegador) ---
+  var ids = Array.isArray(b.services) ? b.services.slice(0, 10) : [];
+  var list = [], seen = {};
+  for (var i = 0; i < ids.length; i++) {
+    var s = SERVICES[ids[i]];
+    if (!s || seen[ids[i]]) return json_({ ok: false, error: "invalid" });
+    seen[ids[i]] = true; list.push(s);
+  }
+  if (!list.length) return json_({ ok: false, error: "invalid" });
+  var minutes = 0, price = 0;
+  list.forEach(function (x) { minutes += x.minutes; price += x.price; });
+
+  // --- Día y hora ---
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(b.date)) || !/^\\d{2}:\\d{2}$/.test(String(b.time))) return json_({ ok: false, error: "invalid" });
+  var start = Utilities.parseDate(b.date + " " + b.time, CONFIG.timeZone, "yyyy-MM-dd HH:mm");
+  var end = new Date(start.getTime() + minutes * 60000);
+  var startMin = toMin_(b.time);
+  var weekday = Number(Utilities.formatDate(start, CONFIG.timeZone, "u")) % 7; // 0 = domingo
+  var now = new Date();
+  if (CONFIG.days.indexOf(weekday) < 0 || CONFIG.closedDates.indexOf(b.date) >= 0) return json_({ ok: false, error: "closed" });
+  if (startMin < toMin_(CONFIG.open) || startMin + minutes + CONFIG.bufferMinutes > toMin_(CONFIG.close) || startMin % CONFIG.slotStepMinutes) return json_({ ok: false, error: "hours" });
+  if (start.getTime() < now.getTime() + CONFIG.minAdvanceMinutes * 60000 || start.getTime() > now.getTime() + (CONFIG.daysAhead + 1) * 86400000) return json_({ ok: false, error: "hours" });
+
+  // --- Comprobar que sigue libre y crear el evento (con cerrojo para evitar dos reservas a la vez) ---
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return json_({ ok: false, error: "server" });
+  try {
+    var cal = calendar_();
+    var clash = cal.getEvents(start, new Date(end.getTime() + CONFIG.bufferMinutes * 60000)).some(counts_);
+    if (clash) return json_({ ok: false, error: "busy" });
+    var names = list.map(function (x) { return x.name; });
+    var description = [
+      "Reserva hecha desde la web.",
+      "",
+      "Clienta: " + name,
+      "Teléfono: " + phone,
+      "Correo: " + email,
+      "",
+      "Servicios:",
+      list.map(function (x) { return "• " + x.name + " (" + x.minutes + " min, " + x.price + " €)"; }).join("\\n"),
+      "",
+      "Duración total: " + minutes + " min",
+      "Total a pagar en el estudio: " + price + " €",
+      notes ? "\\nNotas de la clienta: " + notes : "",
+      "",
+      "Para cambiar o cancelar: " + CONFIG.businessName + " · " + CONFIG.phone,
+    ].join("\\n");
+    var ev = cal.createEvent(name + " · " + names.join(" + "), start, end, {
+      description: description,
+      location: CONFIG.businessName + ", " + CONFIG.address,
+      guests: email,
+      sendInvites: true,
+    });
+    ev.setGuestsCanSeeGuests(false);
+    ev.setGuestsCanInviteOthers(false);
+    ev.setGuestsCanModify(false);
+    return json_({ ok: true, id: ev.getId() });
+  } catch (err) {
+    return json_({ ok: false, error: "server" });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Horas ocupadas por día, en minutos desde las 00:00: { "2026-12-15": [[600, 690], ...] }
+function busyBetween_(from, to) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(from)) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(to))) return { ok: false, error: "invalid" };
+  var start = Utilities.parseDate(from + " 00:00", CONFIG.timeZone, "yyyy-MM-dd HH:mm");
+  var end = Utilities.parseDate(to + " 23:59", CONFIG.timeZone, "yyyy-MM-dd HH:mm");
+  if (end < start || end.getTime() - start.getTime() > 70 * 86400000) return { ok: false, error: "invalid" };
+  var out = {};
+  calendar_().getEvents(start, end).filter(counts_).forEach(function (ev) {
+    var s = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
+    var e = ev.isAllDayEvent() ? ev.getAllDayEndDate() : ev.getEndTime();
+    // Repartir el evento entre los días que toca
+    for (var d = new Date(Math.max(s.getTime(), start.getTime())); d < e && d <= end; ) {
+      var key = Utilities.formatDate(d, CONFIG.timeZone, "yyyy-MM-dd");
+      var dayStart = Utilities.parseDate(key + " 00:00", CONFIG.timeZone, "yyyy-MM-dd HH:mm");
+      var dayEnd = new Date(dayStart.getTime() + 86400000);
+      var a = Math.round((Math.max(s.getTime(), dayStart.getTime()) - dayStart.getTime()) / 60000);
+      var z = Math.round((Math.min(e.getTime(), dayEnd.getTime()) - dayStart.getTime()) / 60000);
+      if (z > a) (out[key] = out[key] || []).push([a, z]);
+      d = dayEnd;
+    }
+  });
+  return { ok: true, busy: out };
+}
+
+// Un evento ocupa el hueco salvo que Sonia lo haya rechazado.
+function counts_(ev) {
+  try { return ev.getMyStatus() !== CalendarApp.GuestStatus.NO; } catch (err) { return true; }
+}
+
+function calendar_() {
+  return CONFIG.calendarId === "primary" ? CalendarApp.getDefaultCalendar() : CalendarApp.getCalendarById(CONFIG.calendarId);
+}
+
+function toMin_(hhmm) { var p = String(hhmm).split(":"); return Number(p[0]) * 60 + Number(p[1]); }
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Prueba manual desde el editor (botón Ejecutar): muestra en el registro las horas ocupadas de los próximos 7 días.
+function probar() {
+  var tz = CONFIG.timeZone, now = new Date();
+  var r = busyBetween_(Utilities.formatDate(now, tz, "yyyy-MM-dd"), Utilities.formatDate(new Date(now.getTime() + 6 * 86400000), tz, "yyyy-MM-dd"));
+  Logger.log(JSON.stringify(r));
+}
+`;
+
+const manifest = {
+  timeZone: "Europe/Madrid",
+  dependencies: {},
+  exceptionLogging: "STACKDRIVER",
+  runtimeVersion: "V8",
+  oauthScopes: ["https://www.googleapis.com/auth/calendar"],
+  webapp: { executeAs: "USER_DEPLOYING", access: "ANYONE_ANONYMOUS" },
+};
+
+const outDir = path.join(root, "docs", "google-calendar");
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, "Codigo.gs"), code);
+fs.writeFileSync(path.join(outDir, "appsscript.json"), JSON.stringify(manifest, null, 2) + "\n");
+console.log("Generado:", path.join(outDir, "Codigo.gs"), `(${services.length} servicios)`);

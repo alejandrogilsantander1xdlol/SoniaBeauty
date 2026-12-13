@@ -493,6 +493,8 @@ body:has(.svc-bar) .assistant-fab { bottom: 100px; }
 .check input { margin-top: 4px; accent-color: var(--espresso); width: 18px; height: 18px; }
 .check a { text-decoration: underline; }
 .form-error { color: #a0482e; font-size: 14px; }
+.form-error a { text-decoration: underline; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .booking__nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
 .summary h3 { margin: 0 0 16px; font-size: 12.5px; letter-spacing: .3em; text-transform: uppercase; font-weight: 400; color: var(--golden); }
 .summary__row { padding: 12px 0; border-top: 1px solid var(--line); }

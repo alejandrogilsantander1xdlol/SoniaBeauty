@@ -12,11 +12,10 @@ const fmt = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 // Duración legible: 45 min · 1 h · 1 h 30 min
 const dur = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 
-// Maqueta: simula algunas horas ocupadas para que el calendario se vea real.
-const busy = (date: string, minute: number) => {
-  let h = 0; for (const c of date + minute) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return h % 4 === 0;
-};
+// Conexión con el Google Calendar de Sonia (Google Apps Script, ver docs/google-calendar/).
+// Sin dirección configurada, la reserva funciona como maqueta: todas las horas libres y no se envía nada.
+const calendarUrl = site.booking.calendarUrl;
+type Busy = Record<string, [number, number][]>; // día "aaaa-mm-dd" → tramos ocupados en minutos [inicio, fin)
 
 export default function Booking({ locale }: { locale: Locale }) {
   const d = t(locale).booking;
@@ -29,6 +28,11 @@ export default function Booking({ locale }: { locale: Locale }) {
   const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "", consent: false });
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [now, setNow] = useState<Date | null>(null);
+  const [busy, setBusy] = useState<Busy>({});
+  const [load, setLoad] = useState<"idle" | "loading" | "ok" | "error">(calendarUrl ? "idle" : "ok");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [hp, setHp] = useState(""); // campo trampa contra robots (oculto)
 
   useEffect(() => {
     setNow(new Date());
@@ -57,11 +61,27 @@ export default function Booking({ locale }: { locale: Locale }) {
     return out;
   }, [now]);
 
+  // Horas ocupadas del calendario de Sonia para los próximos días
+  const loadBusy = async () => {
+    if (!calendarUrl || !days.length) return;
+    setLoad("loading");
+    try {
+      const r = await fetch(`${calendarUrl}?action=busy&from=${days[0].key}&to=${days[days.length - 1].key}`);
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error);
+      setBusy(j.busy || {});
+      setLoad("ok");
+    } catch {
+      setLoad("error");
+    }
+  };
+  useEffect(() => { if (step === 1 && load === "idle") loadBusy(); }, [step, load, days]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Todas las horas del día. Una hora se puede elegir si desde ella cabe la duración total
-  // sin pisar ninguna hora ocupada ni pasar del cierre.
+  // sin pisar ningún tramo ocupado del calendario ni pasar del cierre.
   const step_ = site.booking.slotStepMinutes;
   const slots = useMemo(() => {
-    if (!totalMin || !day || !now) return [];
+    if (!totalMin || !day || !now || load !== "ok") return [];
     const open = toMin(site.hours.open), close = toMin(site.hours.close);
     const isToday = day === ymd(now);
     const earliest = now.getHours() * 60 + now.getMinutes() + site.booking.minAdvanceMinutes;
@@ -69,12 +89,11 @@ export default function Booking({ locale }: { locale: Locale }) {
     const out: { m: number; ok: boolean }[] = [];
     for (let m = open; m < close; m += step_) {
       if (isToday && m < earliest) continue;
-      let ok = m + need <= close;
-      for (let x = m; ok && x < m + need; x += step_) if (busy(day, x)) ok = false;
+      const ok = m + need <= close && !(busy[day] || []).some(([s, e]) => s < m + need && e > m);
       out.push({ m, ok });
     }
     return out;
-  }, [totalMin, day, now, step_]);
+  }, [totalMin, day, now, step_, busy, load]);
   const anyFree = slots.some((x) => x.ok);
 
   useEffect(() => {
@@ -86,7 +105,7 @@ export default function Booking({ locale }: { locale: Locale }) {
     return dateLabel(new Date(y, m - 1, dd), opts, locale);
   };
 
-  const submit = () => {
+  const submit = async () => {
     const e: Record<string, boolean> = {
       name: form.name.trim().length < 2,
       phone: form.phone.replace(/\D/g, "").length < 9,
@@ -94,7 +113,25 @@ export default function Booking({ locale }: { locale: Locale }) {
       consent: !form.consent,
     };
     setErrors(e);
-    if (!Object.values(e).some(Boolean)) setStep(3);
+    setSendError(null);
+    if (Object.values(e).some(Boolean) || sending) return;
+    if (!calendarUrl) { setStep(3); return; } // maqueta
+    setSending(true);
+    try {
+      // Texto plano: así el navegador no hace la consulta previa que Google no admite
+      const r = await fetch(calendarUrl, {
+        method: "POST",
+        body: JSON.stringify({ ...form, services: sel.map((s) => s.id), date: day, time: time === null ? "" : fmt(time), lang: locale, website: hp }),
+      });
+      const j = await r.json();
+      if (j.ok) setStep(3);
+      else if (j.error === "busy") { setSendError(d.conflict); setTime(null); setLoad("idle"); setStep(1); }
+      else setSendError(d.sendError);
+    } catch {
+      setSendError(d.sendError);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -105,7 +142,7 @@ export default function Booking({ locale }: { locale: Locale }) {
       <div className="booking__main">
         <Link href={`/${locale}/`} className="booking__back">← {d.home}</Link>
         <span className="eyebrow">{site.name}</span>
-        <div><span className="booking__demo">{d.demo}</span></div>
+        {!calendarUrl && <div><span className="booking__demo">{d.demo}</span></div>}
 
         <ol className="progress" aria-label="Progreso" style={{ listStyle: "none", padding: 0 }}>
           {d.steps.map((label, i) => (
@@ -159,7 +196,12 @@ export default function Booking({ locale }: { locale: Locale }) {
             </div>
             <h3 className="sub">{d.chooseTime}</h3>
             <p className="svc-hint">{d.totalTime}: <strong>{dur(totalMin)}</strong></p>
-            {anyFree ? (
+            {sendError && <p className="form-error">{sendError}</p>}
+            {load === "loading" || load === "idle" ? (
+              <p className="lead">{d.loadingSlots}</p>
+            ) : load === "error" ? (
+              <p className="form-error">{d.slotsError} <a href={site.whatsapp} rel="noopener noreferrer">WhatsApp</a> · <button className="summary__remove" onClick={loadBusy}>{d.retry}</button></p>
+            ) : anyFree ? (
               <div className="slots" role="group" aria-label={d.chooseTime}>
                 {slots.map(({ m, ok }) => {
                   // Horas que ocupa la cita elegida (desde la hora de inicio hasta completar la duración)
@@ -195,6 +237,7 @@ export default function Booking({ locale }: { locale: Locale }) {
                 />
               </label>
             ))}
+            <label className="hp" aria-hidden="true">Web<input tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} /></label>
             <label className="field">
               <span>{d.notes}</span>
               <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
@@ -204,9 +247,10 @@ export default function Booking({ locale }: { locale: Locale }) {
               <span>{d.consent} <Link href={`/${locale}/legal/privacidad/`} target="_blank">→</Link></span>
             </label>
             {Object.values(errors).some(Boolean) && <p className="form-error">{d.required}</p>}
+            {sendError && <p className="form-error">{sendError} <a href={site.whatsapp} rel="noopener noreferrer">WhatsApp</a></p>}
             <div className="booking__nav">
-              <button className="btn btn--ghost" onClick={() => setStep(1)}>{d.back}</button>
-              <button className="btn btn--primary" onClick={submit}>{d.confirm}</button>
+              <button className="btn btn--ghost" onClick={() => setStep(1)} disabled={sending}>{d.back}</button>
+              <button className="btn btn--primary" onClick={submit} disabled={sending} style={{ opacity: sending ? 0.6 : 1 }}>{sending ? d.sending : d.confirm}</button>
             </div>
           </section>
         )}
@@ -215,7 +259,7 @@ export default function Booking({ locale }: { locale: Locale }) {
           <section key="s3" className="done" style={{ animation: "fadeUp .5s var(--ease) both" }}>
             <div className="done__icon"><IconCheck /></div>
             <h2>{d.doneTitle}</h2>
-            <p className="lead" style={{ margin: "0 auto" }}>{d.doneText}</p>
+            <p className="lead" style={{ margin: "0 auto" }}>{calendarUrl ? d.doneTextLive : d.doneText}</p>
             <div className="booking__nav" style={{ justifyContent: "center" }}>
               <Link href={`/${locale}/`} className="btn btn--primary">{d.home}</Link>
             </div>

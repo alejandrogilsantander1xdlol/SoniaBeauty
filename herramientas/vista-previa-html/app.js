@@ -185,7 +185,6 @@ window.SBSInit = function () {
     var fmt = function (m) { return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
     var dur = function (m) { return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); };
     var checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    var busy = function (date, minute) { var h = 0, s = date + minute; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 4 === 0; };
     var parse = function (key) { var p = key.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
     // Gallego con nombres escritos a mano: algunos navegadores no lo traen
     var label = function (key, o) {
@@ -210,7 +209,7 @@ window.SBSInit = function () {
     }
     var selOf = function () { return D.services.filter(function (s) { return st.sel.indexOf(s.id) >= 0; }); };
     var totals = function () { return selOf().reduce(function (a, s) { a.min += s.minutes; a.price += s.price; return a; }, { min: 0, price: 0 }); };
-    // Todas las horas del día; se puede elegir una si desde ella cabe la duración total sin pisar horas ocupadas
+    // Vista previa: no consulta el calendario. Se puede elegir una hora si la duración total cabe antes del cierre
     var slots = function () {
       var t = totals(); if (!t.min || !st.day) return [];
       var open = toMin(H.open), close = toMin(H.close), out = [], step = K.slotStepMinutes, need = t.min + K.bufferMinutes;
@@ -218,7 +217,6 @@ window.SBSInit = function () {
       for (var m = open; m < close; m += step) {
         if (st.day === ymd(now) && m < earliest) continue;
         var ok = m + need <= close;
-        for (var x = m; ok && x < m + need; x += step) if (busy(st.day, x)) ok = false;
         out.push({ m: m, ok: ok });
       }
       return out;

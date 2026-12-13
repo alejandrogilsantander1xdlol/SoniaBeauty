@@ -40,6 +40,9 @@ export const site = {
     slotStepMinutes: 30,
     daysAhead: 45,
     cancelNoticeHours: 1,
+    // Dirección del script de Google Calendar de Sonia (termina en /exec). Vacía = reserva de prueba (maqueta).
+    // Instrucciones: docs/google-calendar/INSTRUCCIONES.md
+    calendarUrl: "",
     reminders: { es: "24 h y 3 h antes, por correo y WhatsApp", en: "24 h and 3 h before, by email and WhatsApp", ca: "24 h i 3 h abans, per correu i WhatsApp", gl: "24 h e 3 h antes, por correo e WhatsApp" },
     // Festivos (cerrado). Se gestionan desde el panel.
     closedDates: ["2026-12-08", "2026-12-25", "2027-01-01", "2027-01-06"],
