@@ -11,7 +11,7 @@ export const hideFromSearch = true;
 
 export const site = {
   name: "Sonia Beauty Studio",
-  domain: "soniaestudiodebelleza.es",
+  domain: "sonia-beauty-studio.vercel.app", // gratuito; si se compra soniaestudiodebelleza.es, cambiarlo aquí
   phoneDisplay: "+34 652 07 49 43",
   phoneE164: "+34652074943",
   whatsapp: "https://wa.me/34652074943",

@@ -46,4 +46,4 @@ Reservas reales con Google Calendar, panel de control, asistente con IA, recorda
   ```
   La carpeta debe llamarse `sonia-beauty-studio` para que actualice el mismo proyecto.
 - Mientras sea versión de revisión, `hideFromSearch = true` en `lib/data.ts` (Google no la indexa).
-  Al publicar la versión final: ponerlo en `false`, conectar el dominio soniaestudiodebelleza.es en Vercel y volver a publicar.
+  Al publicar la versión final: ponerlo en `false`, conectar el dominio el dominio en Vercel (si se compra), cambiar `domain` en `lib/data.ts` y volver a publicar.
