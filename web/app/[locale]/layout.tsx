@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Assistant from "@/components/Assistant";
 import LinkBehavior from "@/components/LinkBehavior";
-import { hideFromSearch, locales, site, type Locale } from "@/lib/data";
+import { hideFromSearch, locales, localeInfo, site, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
 
 export const dynamicParams = false;
@@ -22,8 +22,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     metadataBase: new URL(`https://${site.domain}`),
     title: { default: d.title, template: `%s · ${site.name}` },
     description: d.description,
-    alternates: { canonical: `/${locale}/`, languages: { es: "/es/", en: "/en/", "x-default": "/es/" } },
-    openGraph: { type: "website", siteName: site.name, title: d.title, description: d.description, locale: locale === "es" ? "es_ES" : "en_GB", images: ["/img/hero.webp"] },
+    alternates: { canonical: `/${locale}/`, languages: { ...Object.fromEntries(locales.map((l) => [l, `/${l}/`])), "x-default": "/es/" } },
+    openGraph: { type: "website", siteName: site.name, title: d.title, description: d.description, locale: localeInfo[locale as Locale].og, alternateLocale: locales.filter((l) => l !== locale).map((l) => localeInfo[l].og), images: ["/img/hero.webp"] },
     icons: { icon: "/favicon.svg" },
     robots: hideFromSearch ? { index: false, follow: false } : undefined,
   };

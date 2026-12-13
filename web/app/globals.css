@@ -384,10 +384,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bubble { max-width: 86%; padding: 11px 15px; border-radius: 16px; font-size: 15px; line-height: 1.5; animation: fadeUp .4s var(--ease) both; }
 .bubble--bot { background: var(--white); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 .bubble--me { background: var(--espresso); color: var(--champagne); align-self: flex-end; border-bottom-right-radius: 4px; }
-.assistant-panel__demo { font-size: 12px; color: var(--ink-soft); background: var(--champagne); border-radius: 10px; padding: 8px 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid var(--golden); background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; color: var(--espresso); transition: background-color .25s, color .25s; }
 .chip:hover { background: var(--espresso); color: var(--champagne); }
+.chips--questions { flex-direction: column; align-items: stretch; }
+.chip--q { border-radius: 12px; text-align: left; line-height: 1.35; padding: 8px 14px; }
+.chip--back { align-self: flex-start; border-color: var(--line); color: var(--ink-soft); }
 .assistant-panel__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 18px 10px; }
 .assistant-panel__actions .btn { min-height: 42px; padding: 0 10px; font-size: 11px; letter-spacing: .14em; }
 .assistant-panel__form { display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }

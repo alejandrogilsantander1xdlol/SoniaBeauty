@@ -3,30 +3,47 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { site, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
+import { assistantTopics, fillAnswer, findAnswer } from "@/lib/assistant";
 import { IconChat, IconSend, IconWhatsApp } from "./Icons";
 
 type Msg = { from: "bot" | "me"; text: string };
 
-// Maqueta del asistente: respuestas fijas. En la versión final se conecta a la IA (plan Profesional).
+// Asistente con respuestas preparadas: primero se elige el servicio, luego la duda.
+// También entiende preguntas escritas buscando palabras clave (lib/assistant.ts).
 export default function Assistant({ locale }: { locale: Locale }) {
   const d = t(locale).assistant;
+  const topics = assistantTopics[locale];
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: d.hello }]);
+  const [topicId, setTopicId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const body = useRef<HTMLDivElement>(null);
+  const topic = topics.find((x) => x.id === topicId) ?? null;
 
-  useEffect(() => { body.current?.scrollTo({ top: body.current.scrollHeight, behavior: "smooth" }); }, [msgs, open]);
+  useEffect(() => { body.current?.scrollTo({ top: body.current.scrollHeight, behavior: "smooth" }); }, [msgs, open, topicId]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const say = (me: string, bot: string) => {
+    setMsgs((m) => [...m, { from: "me", text: me }]);
+    setTimeout(() => setMsgs((m) => [...m, { from: "bot", text: bot }]), 400);
+  };
+
+  const pickTopic = (id: string) => {
+    const tp = topics.find((x) => x.id === id);
+    if (!tp) return;
+    setTopicId(id);
+    say(tp.label, d.topicIntro.replace("{topic}", tp.label.toLowerCase()));
+  };
+
   const ask = (q: string) => {
     if (!q.trim()) return;
-    const a = d.answers[q] ?? d.fallback;
-    setMsgs((m) => [...m, { from: "me", text: q }]);
-    setTimeout(() => setMsgs((m) => [...m, { from: "bot", text: a }]), 450);
+    const hit = findAnswer(q, topics, topicId ?? undefined);
+    if (hit) setTopicId(hit.topic.id);
+    say(q, hit ? fillAnswer(hit.qa.a, locale) : d.fallback);
     setInput("");
   };
 
@@ -50,19 +67,27 @@ export default function Assistant({ locale }: { locale: Locale }) {
         <button className="assistant-panel__close" onClick={() => setOpen(false)} aria-label="×">×</button>
       </div>
       <div className="assistant-panel__body" ref={body} aria-live="polite">
-        <div className="assistant-panel__demo">{d.demo}</div>
         {msgs.map((m, i) => (
           <div key={i} className={`bubble bubble--${m.from}`}>{m.text}</div>
         ))}
-        <div className="chips">
-          {d.chips.map((c) => (
-            <button key={c} className="chip" onClick={() => ask(c)}>{c}</button>
-          ))}
-        </div>
+        {topic ? (
+          <div className="chips chips--questions">
+            {topic.qa.map((qa) => (
+              <button key={qa.q} className="chip chip--q" onClick={() => say(qa.q, fillAnswer(qa.a, locale))}>{qa.q}</button>
+            ))}
+            <button className="chip chip--back" onClick={() => setTopicId(null)}>{d.back}</button>
+          </div>
+        ) : (
+          <div className="chips">
+            {topics.map((tp) => (
+              <button key={tp.id} className="chip" onClick={() => pickTopic(tp.id)}>{tp.label}</button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="assistant-panel__actions">
         <Link href={`/${locale}/reservar/`} className="btn btn--primary">{d.book}</Link>
-        <a href={site.whatsapp} rel="noopener noreferrer" className="btn btn--ghost"><IconWhatsApp size={15} /> WhatsApp</a>
+        <a href={site.whatsapp} rel="noopener noreferrer" className="btn btn--ghost" aria-label={d.whatsapp}><IconWhatsApp size={15} /> WhatsApp</a>
       </div>
       <form className="assistant-panel__form" onSubmit={(e) => { e.preventDefault(); ask(input); }}>
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={d.placeholder} aria-label={d.placeholder} />

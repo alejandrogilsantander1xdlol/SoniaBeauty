@@ -1,20 +1,21 @@
 /* Sonia Beauty Studio – versión HTML (sin servidor).
    Reproduce la interacción de la web Next.js con JavaScript simple.
-   window.SBS = { site, categories, services, dict } se inyecta al exportar. */
+   window.SBS = { site, categories, services, dict, locales, glDates, assistant } se inyecta al exportar. */
 window.SBSInit = function () {
   "use strict";
   var ac = new AbortController(), sig = { signal: ac.signal };
   var D = window.SBS;
-  var lang = document.documentElement.lang === "en" ? "en" : "es";
+  var lang = D.locales.indexOf(document.documentElement.lang) >= 0 ? document.documentElement.lang : "es";
   var T = D.dict[lang];
   var site = D.site;
-  var pre = lang === "en" ? "en-" : "";
+  var pre = lang === "es" ? "" : lang + "-";
+  var homeHref = lang === "es" ? "index.html" : lang + ".html";
   var bookHref = pre + "reservar.html";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var euro = function (n) {
-    return new Intl.NumberFormat(lang === "es" ? "es-ES" : "en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+    return new Intl.NumberFormat({ es: "es-ES", en: "en-IE", ca: "ca-ES", gl: "es-ES" }[lang], { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
   };
 
   /* ---------- Cabecera y menú móvil ---------- */
@@ -111,23 +112,59 @@ window.SBSInit = function () {
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, sig);
 
-  /* ---------- Asistente (maqueta: respuestas fijas) ---------- */
+  /* ---------- Asistente: temas por servicio + preguntas escritas (igual que lib/assistant.ts) ---------- */
   var A = T.assistant;
+  var topics = D.assistant[lang];
   var fab = $(".assistant-fab");
   var msgs = [{ from: "bot", text: A.hello }];
+  var topicId = null;
   var chat = null;
+  var norm = function (x) {
+    return " " + x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[·'’]/g, "").replace(/[^a-z0-9]+/g, " ") + " ";
+  };
+  function findAnswer(text) {
+    var n = norm(text), best = null, bestScore = 0;
+    var has = function (k) { var w = norm(k).trim(); if (!w) return false; return w.length <= 3 ? n.indexOf(" " + w + " ") >= 0 : n.indexOf(" " + w) >= 0; };
+    topics.forEach(function (tp) {
+      var th = tp.tk.filter(has).length;
+      tp.qa.forEach(function (qa) {
+        var hits = qa.k.filter(has).length;
+        if (!hits) return;
+        var score = hits * 2 + th + (tp.id === topicId ? 1 : 0);
+        if (score > bestScore) { best = { topic: tp, qa: qa }; bestScore = score; }
+      });
+    });
+    return best;
+  }
+  function topicOf() { return topics.filter(function (x) { return x.id === topicId; })[0] || null; }
   function renderChat() {
-    var body = $(".assistant-panel__body", chat);
-    body.innerHTML = '<div class="assistant-panel__demo">' + esc(A.demo) + "</div>" +
-      msgs.map(function (m) { return '<div class="bubble bubble--' + m.from + '">' + esc(m.text) + "</div>"; }).join("") +
-      '<div class="chips">' + A.chips.map(function (c) { return '<button class="chip" type="button">' + esc(c) + "</button>"; }).join("") + "</div>";
-    $$(".chip", body).forEach(function (b) { b.addEventListener("click", function () { ask(b.textContent); }); });
+    if (!chat) return;
+    var body = $(".assistant-panel__body", chat), tp = topicOf();
+    var chips = tp
+      ? '<div class="chips chips--questions">' + tp.qa.map(function (qa, i) { return '<button class="chip chip--q" type="button" data-q="' + i + '">' + esc(qa.q) + "</button>"; }).join("") +
+        '<button class="chip chip--back" type="button" data-back>' + esc(A.back) + "</button></div>"
+      : '<div class="chips">' + topics.map(function (x) { return '<button class="chip" type="button" data-topic="' + x.id + '">' + esc(x.label) + "</button>"; }).join("") + "</div>";
+    body.innerHTML = msgs.map(function (m) { return '<div class="bubble bubble--' + m.from + '">' + esc(m.text) + "</div>"; }).join("") + chips;
+    $$("[data-topic]", body).forEach(function (b) { b.addEventListener("click", function () { pickTopic(b.getAttribute("data-topic")); }); });
+    $$("[data-q]", body).forEach(function (b) { b.addEventListener("click", function () { var qa = topicOf().qa[+b.getAttribute("data-q")]; say(qa.q, qa.a); }); });
+    $$("[data-back]", body).forEach(function (b) { b.addEventListener("click", function () { topicId = null; renderChat(); }); });
     body.scrollTop = body.scrollHeight;
+  }
+  function say(me, bot) {
+    msgs.push({ from: "me", text: me }); renderChat();
+    setTimeout(function () { msgs.push({ from: "bot", text: bot }); renderChat(); }, 400);
+  }
+  function pickTopic(id) {
+    var tp = topics.filter(function (x) { return x.id === id; })[0];
+    if (!tp) return;
+    topicId = id;
+    say(tp.label, A.topicIntro.replace("{topic}", tp.label.toLowerCase()));
   }
   function ask(q) {
     q = (q || "").trim(); if (!q) return;
-    msgs.push({ from: "me", text: q }); renderChat();
-    setTimeout(function () { msgs.push({ from: "bot", text: A.answers[q] || A.fallback }); renderChat(); }, 450);
+    var hit = findAnswer(q);
+    if (hit) topicId = hit.topic.id;
+    say(q, hit ? hit.qa.a : A.fallback);
   }
   function openChat() {
     if (chat) return;
@@ -138,7 +175,7 @@ window.SBSInit = function () {
     chat.innerHTML = '<div class="assistant-panel__head"><span class="assistant-fab__icon">' + icon + "</span><div><strong>" + esc(A.title) +
       "</strong><small>● " + esc(A.status) + '</small></div><button class="assistant-panel__close" type="button" aria-label="×">×</button></div>' +
       '<div class="assistant-panel__body" aria-live="polite"></div>' +
-      '<div class="assistant-panel__actions"><a class="btn btn--primary" href="' + bookHref + '">' + esc(A.book) + '</a><a class="btn btn--ghost" rel="noopener noreferrer" href="' + site.whatsapp + '">WhatsApp</a></div>' +
+      '<div class="assistant-panel__actions"><a class="btn btn--primary" href="' + bookHref + '">' + esc(A.book) + '</a><a class="btn btn--ghost" rel="noopener noreferrer" aria-label="' + esc(A.whatsapp) + '" href="' + site.whatsapp + '">WhatsApp</a></div>' +
       '<form class="assistant-panel__form"><input placeholder="' + esc(A.placeholder) + '" aria-label="' + esc(A.placeholder) + '"><button type="submit" aria-label="' + esc(A.send) + '">' + send + "</button></form>";
     document.body.appendChild(chat);
     if (fab) fab.style.display = "none";
@@ -156,14 +193,20 @@ window.SBSInit = function () {
 
   function booking(root) {
     var B = T.booking, H = site.hours, K = site.booking;
-    var dl = lang === "es" ? "es-ES" : "en-GB";
     var pad = function (n) { return (n < 10 ? "0" : "") + n; };
     var ymd = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
     var toMin = function (s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; };
     var fmt = function (m) { return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
     var busy = function (date, minute) { var h = 0, s = date + minute; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 4 === 0; };
     var parse = function (key) { var p = key.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
-    var label = function (key, o) { return new Intl.DateTimeFormat(dl, o).format(parse(key)); };
+    // Gallego con nombres escritos a mano: algunos navegadores no lo traen
+    var label = function (key, o) {
+      var d = parse(key), G = D.glDates;
+      if (lang !== "gl") return new Intl.DateTimeFormat({ es: "es-ES", en: "en-GB", ca: "ca-ES" }[lang], o).format(d);
+      if (o.weekday) return (o.weekday === "long" ? G.wl : G.ws)[d.getDay()];
+      if (o.day) return d.getDate() + " de " + G.ml[d.getMonth()];
+      return G.ms[d.getMonth()];
+    };
     var now = new Date();
     var st = { step: 0, svc: null, day: null, time: null, form: { name: "", phone: "", email: "", notes: "", consent: false }, err: {} };
     var q = new URLSearchParams(window.SBS_QUERY != null ? window.SBS_QUERY : location.search).get("s");
@@ -192,7 +235,7 @@ window.SBSInit = function () {
       var s = svcOf();
       var cat = s ? D.categories.filter(function (c) { return c.id === s.cat; })[0] : null;
       if (st.step === 1 && !st.day) { var f = days.filter(function (x) { return x.open; })[0]; st.day = f ? f.key : null; }
-      var home = lang === "en" ? "en.html" : "index.html";
+      var home = homeHref;
       var h = '<a class="booking__close" href="' + home + '" aria-label="' + esc(B.close) + '" title="' + esc(B.close) + '"><span aria-hidden="true">×</span></a>' +
         '<div class="booking__main"><a class="booking__back" href="' + home + '">← ' + esc(B.home) + '</a><span class="eyebrow">' + esc(site.name) + '</span><div><span class="booking__demo">' + esc(B.demo) + "</span></div>";
       h += '<ol class="progress" style="list-style:none;padding:0">' + B.steps.map(function (l, i) {
@@ -229,7 +272,7 @@ window.SBSInit = function () {
         h += '<div class="booking__nav"><button type="button" class="btn btn--ghost" data-go="1">' + esc(B.back) + '</button><button type="button" class="btn btn--primary" data-submit>' + esc(B.confirm) + "</button></div>";
       } else {
         h += '<div class="done"><div class="done__icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>' +
-          esc(B.doneTitle) + '</h2><p class="lead" style="margin:0 auto">' + esc(B.doneText) + '</p><div class="booking__nav" style="justify-content:center"><a class="btn btn--primary" href="' + (lang === "en" ? "en.html" : "index.html") + '">' + esc(B.home) + "</a></div></div>";
+          esc(B.doneTitle) + '</h2><p class="lead" style="margin:0 auto">' + esc(B.doneText) + '</p><div class="booking__nav" style="justify-content:center"><a class="btn btn--primary" href="' + homeHref + '">' + esc(B.home) + "</a></div></div>";
       }
       h += "</section></div>";
       h += '<aside class="booking__aside summary"><h3>' + esc(B.summary) + "</h3>";

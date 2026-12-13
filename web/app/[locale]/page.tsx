@@ -3,7 +3,7 @@ import Logo from "@/components/Logo";
 import PriceMenu from "@/components/PriceMenu";
 import Reveal from "@/components/Reveal";
 import { IconWhatsApp } from "@/components/Icons";
-import { categories, services, site, testimonials, testimonialsAreExamples, euro, type Locale } from "@/lib/data";
+import { categories, services, site, testimonials, euro, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
@@ -34,11 +34,11 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <div className="hero__visual">
             <div className="hero__frame" aria-hidden="true" />
             <div className="arch hero__arch">
-              <img src="/img/hero.webp" alt={locale === "es" ? "Interior del estudio de belleza" : "Beauty studio interior"} fetchPriority="high" />
+              <img src="/img/hero.webp" alt={d.hero.alt} fetchPriority="high" />
             </div>
             <div className="hero__badge">
               <strong>10+</strong>
-              <span dangerouslySetInnerHTML={{ __html: locale === "es" ? "años de<br/>experiencia" : "years of<br/>experience" }} />
+              <span dangerouslySetInnerHTML={{ __html: d.hero.badge }} />
             </div>
           </div>
         </div>
@@ -102,7 +102,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <h2 className="title">{d.about.title}</h2>
             <p className="lead" style={{ marginTop: 24 }}>{d.about.p1}</p>
             <p>{d.about.p2}</p>
-            <div className="about__stat"><strong>10+</strong><span>{locale === "es" ? "años de experiencia" : "years of experience"}</span></div>
+            <div className="about__stat"><strong>10+</strong><span>{d.about.stat}</span></div>
             <p className="script about__sign">{d.about.sign}</p>
           </div>
         </div>
@@ -134,6 +134,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       </section>
 
       {/* ---------- Testimonios ---------- */}
+      {testimonials.length > 0 && (
       <section className="section" id="opiniones">
         <div className="container">
           <div className="section-head center reveal">
@@ -143,7 +144,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <div className="reviews">
             {testimonials.map((r, i) => (
               <figure key={i} className="review reveal" style={{ margin: 0, ["--d" as string]: `${i * 120}ms` }}>
-                {testimonialsAreExamples && <span className="review__tag">{d.reviews.example}</span>}
                 <div className="review__quote" aria-hidden="true">“</div>
                 <div className="review__stars" aria-label="5/5">★★★★★</div>
                 <blockquote className="review__text" style={{ margin: "14px 0 22px" }}>{r.text[locale]}</blockquote>
@@ -155,11 +155,11 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             ))}
           </div>
           <div className="reviews__foot reveal">
-            {testimonialsAreExamples && <p className="reviews__note">{d.reviews.exampleNote}</p>}
             <a href={site.reviewUrl || "#opiniones"} className="btn btn--ghost" {...(site.reviewUrl ? { rel: "noopener noreferrer" } : {})}>{d.reviews.cta}</a>
           </div>
         </div>
       </section>
+      )}
 
       {/* ---------- Cómo reservar ---------- */}
       <section className="section section--dark">
@@ -236,8 +236,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <section className="section section--champagne cta-band">
         <div className="container reveal">
           <span className="eyebrow">{site.name}</span>
-          <h2 className="title">{locale === "es" ? "Tu momento" : "Your moment"}</h2>
-          <span className="script">{locale === "es" ? "te está esperando" : "is waiting"}</span>
+          <h2 className="title">{d.closing.title}</h2>
+          <span className="script">{d.closing.script}</span>
           <div style={{ marginTop: 36 }}><Link href={book} className="btn btn--primary">{d.nav.book}</Link></div>
         </div>
       </section>

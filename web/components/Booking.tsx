@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { categories, services, site, euro, type Locale } from "@/lib/data";
+import { categories, services, site, euro, dateLabel, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
 import { IconCheck } from "./Icons";
 
@@ -18,7 +18,6 @@ const busy = (date: string, minute: number) => {
 
 export default function Booking({ locale }: { locale: Locale }) {
   const d = t(locale).booking;
-  const dl = locale === "es" ? "es-ES" : "en-GB";
   const [step, setStep] = useState(0);
   const [svcId, setSvcId] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(null);
@@ -69,7 +68,7 @@ export default function Booking({ locale }: { locale: Locale }) {
 
   const dayLabel = (key: string, opts: Intl.DateTimeFormatOptions) => {
     const [y, m, dd] = key.split("-").map(Number);
-    return new Intl.DateTimeFormat(dl, opts).format(new Date(y, m - 1, dd));
+    return dateLabel(new Date(y, m - 1, dd), opts, locale);
   };
 
   const submit = () => {

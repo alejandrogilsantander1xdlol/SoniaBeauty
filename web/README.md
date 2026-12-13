@@ -1,6 +1,6 @@
 # Web de Sonia Beauty Studio · maqueta navegable (fase 1)
 
-Web en Next.js, exportada como estática, en español e inglés (`/es/` y `/en/`).
+Web en Next.js, exportada como estática, en español, inglés, catalán y gallego (`/es/`, `/en/`, `/ca/`, `/gl/`). Las traducciones al catalán y al gallego conviene que las revise una persona nativa.
 Sigue la identidad de los mockups: logo vectorizado, paleta *Golden Sandstone / Amber Tresses / Silken Dune / Champagne Veil / Ivory Whisper* + marrón del logo `#362412`, tipografías Cormorant Garamond (titulares), Jost (texto y etiquetas espaciadas) y Pinyon Script (acentos).
 
 ## Ver la web
@@ -19,15 +19,17 @@ npm run build
 
 ## Qué incluye
 
-- Portada, pilares, 7 categorías con foto, carta de precios por pestañas (37 servicios), Sobre mí, tarjeta de fidelidad, **testimonios** (de ejemplo), cómo reservar, visítanos, preguntas frecuentes, cierre y pie con avisos legales.
+- Portada, pilares, 7 categorías con foto, carta de precios por pestañas (37 servicios), Sobre mí, tarjeta de fidelidad, cómo reservar, visítanos, preguntas frecuentes, cierre y pie con avisos legales.
 - Reserva en 4 pasos (`/es/reservar/`): servicio → día y hora → datos → confirmación. **Simulada**: respeta lunes–sábado 10:00–20:00, antelación mínima de 1 h, sin descanso entre citas y festivos cerrados, pero no envía nada.
-- Asistente flotante (ES/EN) con respuestas fijas. En la versión final responde con IA.
+- **Opiniones**: la sección está oculta mientras `testimonials` (en `lib/data.ts`) esté vacío. Se añaden ahí las reseñas reales de Google y la sección y el enlace del menú aparecen solos.
+- Asistente flotante en los 4 idiomas: la clienta elige un servicio y ve sus dudas habituales (dolor, alergias, embarazo, diabetes, cuidados, duración…), o escribe su pregunta y se busca por palabras clave. Respuestas prudentes que derivan a WhatsApp cuando depende de cada caso. Preguntas y respuestas en `lib/assistant.ts`; `{p:id}` y `{m:id}` se sustituyen por el precio y la duración del servicio.
 - SEO/GEO: metadatos por idioma, `hreflang`, datos estructurados `BeautySalon` y `FAQPage`.
 
 ## Dónde se cambia cada cosa
 
-- Datos del negocio, servicios, precios, duraciones y testimonios: `lib/data.ts`
-- Textos en ES/EN: `lib/i18n.ts`
+- Datos del negocio, servicios, precios, duraciones y opiniones: `lib/data.ts`
+- Textos en ES/EN/CA/GL: `lib/i18n.ts`
+- Preguntas del asistente: `lib/assistant.ts`
 - Estilos y colores: `app/globals.css`
 - Imágenes: `public/img/` (generadas con IA; se sustituyen por fotos reales del salón)
 

@@ -19,19 +19,25 @@ const zipPath = path.resolve(web, "..", "docs", "web", "Sonia_Beauty_Studio_web_
 
 // 1) Datos y textos desde lib/*.ts
 const tmp = fs.mkdtempSync(path.join(fs.realpathSync(require("node:os").tmpdir()), "sbs-"));
-for (const f of ["data", "i18n"]) {
+for (const f of ["data", "i18n", "assistant"]) {
   const src = fs.readFileSync(path.join(web, "lib", f + ".ts"), "utf8");
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 } }).outputText;
   fs.writeFileSync(path.join(tmp, f + ".js"), js);
 }
 const data = require(path.join(tmp, "data.js"));
 const { dict } = require(path.join(tmp, "i18n.js"));
+const { assistantTopics, fillAnswer } = require(path.join(tmp, "assistant.js"));
+const { locales } = data;
 const rel = (p) => p.replace(/^\//, "");
 const payload = {
   site: data.site,
   categories: data.categories.map((c) => ({ ...c, image: rel(c.image) })),
   services: data.services,
   dict,
+  locales,
+  glDates: data.glDates,
+  // Respuestas del asistente con precios y duraciones ya puestos
+  assistant: Object.fromEntries(locales.map((l) => [l, assistantTopics[l].map((tp) => ({ ...tp, qa: tp.qa.map((x) => ({ ...x, a: fillAnswer(x.a, l) })) }))])),
 };
 
 // 2) Carpeta de salida limpia
@@ -45,9 +51,12 @@ fs.writeFileSync(path.join(dest, "assets", "data.js"), "window.SBS = " + JSON.st
 // 3) Páginas
 const legal = ["aviso-legal", "privacidad", "cookies"];
 const pages = [];
-for (const l of ["es", "en"]) {
-  const p = l === "en" ? "en-" : "";
-  pages.push([`${l}/index.html`, l === "en" ? "en.html" : "index.html"]);
+// Español: index.html, reservar.html…; otros idiomas: en.html, en-reservar.html, ca-cookies.html…
+const prefix = (l) => (l === "es" ? "" : `${l}-`);
+const homeFile = (l) => (l === "es" ? "index.html" : `${l}.html`);
+for (const l of locales) {
+  const p = prefix(l);
+  pages.push([`${l}/index.html`, homeFile(l)]);
   pages.push([`${l}/reservar/index.html`, `${p}reservar.html`]);
   for (const s of legal) pages.push([`${l}/legal/${s}/index.html`, `${p}${s}.html`]);
 }
@@ -55,10 +64,11 @@ const mapHref = (h) => {
   const m = h.match(/^([^?#]*)(.*)$/);
   let [, p, rest] = m;
   let r;
-  if (p === "/" || p === "/es/" || p === "/es") r = "index.html";
-  else if (p === "/en/" || p === "/en") r = "en.html";
-  else if ((r = p.match(/^\/(es|en)\/reservar\/?$/))) r = (r[1] === "en" ? "en-" : "") + "reservar.html";
-  else if ((r = p.match(/^\/(es|en)\/legal\/([^/]+)\/?$/))) r = (r[1] === "en" ? "en-" : "") + r[2] + ".html";
+  const L = `(${locales.join("|")})`;
+  if (p === "/") r = "index.html";
+  else if ((r = p.match(new RegExp(`^\\/${L}\\/?$`)))) r = homeFile(r[1]);
+  else if ((r = p.match(new RegExp(`^\\/${L}\\/reservar\\/?$`)))) r = prefix(r[1]) + "reservar.html";
+  else if ((r = p.match(new RegExp(`^\\/${L}\\/legal\\/([^/]+)\\/?$`)))) r = prefix(r[1]) + r[2] + ".html";
   else r = rel(p);
   return r + rest;
 };
@@ -90,7 +100,7 @@ fs.writeFileSync(path.join(dest, "assets", "styles.css"), css);
 
 fs.writeFileSync(path.join(dest, "LEEME.txt"),
   "Sonia Beauty Studio - web en HTML (maqueta)\n\n" +
-  "Abre index.html con doble clic (version en ingles: en.html).\n" +
+  "Abre index.html con doble clic (otros idiomas: en.html, ca.html, gl.html).\n" +
   "No necesita internet ni instalar nada. La reserva es una simulacion: no envia datos.\n" +
   "Para publicarla, sube esta carpeta completa a cualquier hosting.\n");
 

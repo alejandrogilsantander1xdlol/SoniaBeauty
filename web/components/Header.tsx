@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
-import type { Locale } from "@/lib/data";
+import { locales, localeInfo, testimonials, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
 
 export default function Header({ locale }: { locale: Locale }) {
@@ -20,19 +20,19 @@ export default function Header({ locale }: { locale: Locale }) {
   }, []);
   useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; }, [open]);
 
-  const swap = (l: Locale) => pathname.replace(/^\/(es|en)(?=\/|$)/, `/${l}`);
+  const swap = (l: Locale) => pathname.replace(/^\/(es|en|ca|gl)(?=\/|$)/, `/${l}`);
   const home = `/${locale}/`;
   const links = [
     { href: `${home}#servicios`, label: d.services },
     { href: `${home}#sobre-mi`, label: d.about },
-    { href: `${home}#opiniones`, label: d.reviews },
+    ...(testimonials.length ? [{ href: `${home}#opiniones`, label: d.reviews }] : []),
     { href: `${home}#visitanos`, label: d.visit },
   ];
   const Lang = () => (
-    <div className="lang" role="group" aria-label="Idioma / Language">
-      {(["es", "en"] as Locale[]).map((l) => (
-        <Link key={l} href={swap(l)} aria-current={l === locale ? "true" : undefined} hrefLang={l} onClick={() => setOpen(false)}>
-          {l.toUpperCase()}
+    <div className="lang" role="group" aria-label={d.language}>
+      {locales.map((l) => (
+        <Link key={l} href={swap(l)} aria-current={l === locale ? "true" : undefined} hrefLang={l} title={localeInfo[l].name} onClick={() => setOpen(false)}>
+          {localeInfo[l].label}
         </Link>
       ))}
     </div>
