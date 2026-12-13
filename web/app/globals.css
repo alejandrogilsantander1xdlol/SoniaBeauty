@@ -400,11 +400,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chips--questions { flex-direction: column; align-items: stretch; }
 .chip--q { border-radius: 12px; text-align: left; line-height: 1.35; padding: 8px 14px; }
 .chip--back { align-self: flex-start; border-color: var(--line); color: var(--ink-soft); }
-.assistant-panel__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 18px 10px; }
+.chips--next { flex-direction: column; align-items: stretch; }
+.chip--ok { background: var(--espresso); color: var(--champagne); border-color: var(--espresso); padding: 10px 16px; }
+.chips--next .chip { text-align: center; padding: 10px 16px; }
+.chip--wa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #0e7c6b; border-color: #0e7c6b; color: #fff; font-weight: 500; }
+.chip--wa:hover { background: #0a6656; color: #fff; }
+.assistant-panel__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
 .assistant-panel__actions .btn { min-height: 42px; padding: 0 10px; font-size: 11px; letter-spacing: .14em; }
-.assistant-panel__form { display: flex; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
-.assistant-panel__form input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 0 16px; height: 44px; font: inherit; font-size: 16px; color: var(--ink); }
-.assistant-panel__form button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--espresso); color: var(--champagne); display: grid; place-items: center; }
 @media (max-width: 560px) { .assistant-fab__label { display: none; } .assistant-fab { padding: 8px; } }
 
 /* ---------- Reserva ---------- */

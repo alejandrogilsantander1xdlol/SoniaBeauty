@@ -22,7 +22,7 @@ npm run build
 - Portada, pilares, 7 categorías con foto, carta de precios por pestañas (37 servicios), Sobre mí, tarjeta de fidelidad, cómo reservar, visítanos, preguntas frecuentes, cierre y pie con avisos legales.
 - Reserva en 4 pasos (`/es/reservar/`): servicio → día y hora → datos → confirmación. **Simulada**: respeta lunes–sábado 10:00–20:00, antelación mínima de 1 h, sin descanso entre citas y festivos cerrados, pero no envía nada.
 - **Opiniones**: la sección está oculta mientras `testimonials` (en `lib/data.ts`) esté vacío. Se añaden ahí las reseñas reales de Google y la sección y el enlace del menú aparecen solos.
-- Asistente flotante en los 4 idiomas: la clienta elige un servicio y ve sus dudas habituales (dolor, alergias, embarazo, diabetes, cuidados, duración…), o escribe su pregunta y se busca por palabras clave. Respuestas prudentes que derivan a WhatsApp cuando depende de cada caso. Preguntas y respuestas en `lib/assistant.ts`; `{p:id}` y `{m:id}` se sustituyen por el precio y la duración del servicio.
+- «Resuelve tus dudas» (botón flotante, 4 idiomas), solo con botones: la clienta elige un servicio, toca su duda (dolor, alergias, embarazo, diabetes, cuidados, duración…) y tras la respuesta elige «Entendido» o «Necesito más información», que abre WhatsApp con la duda ya escrita. En los casos delicados (`w: true`) el botón de WhatsApp sale directamente. Preguntas y respuestas en `lib/assistant.ts`; `{p:id}` y `{m:id}` se sustituyen por el precio y la duración del servicio.
 - SEO/GEO: metadatos por idioma, `hreflang`, datos estructurados `BeautySalon` y `FAQPage`.
 
 ## Dónde se cambia cada cosa

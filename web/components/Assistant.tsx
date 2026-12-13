@@ -3,49 +3,55 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { site, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
-import { assistantTopics, fillAnswer, findAnswer } from "@/lib/assistant";
-import { IconChat, IconSend, IconWhatsApp } from "./Icons";
+import { assistantTopics, fillAnswer, type QA } from "@/lib/assistant";
+import { IconChat, IconWhatsApp } from "./Icons";
 
 type Msg = { from: "bot" | "me"; text: string };
+// topics: lista de servicios · questions: dudas del servicio · answer: tras una respuesta · more: pidió más información
+type Stage = "topics" | "questions" | "answer" | "more";
 
-// Asistente con respuestas preparadas: primero se elige el servicio, luego la duda.
-// También entiende preguntas escritas buscando palabras clave (lib/assistant.ts).
+// «Resuelve tus dudas»: solo botones (servicio → pregunta → respuesta).
+// Tras cada respuesta: «Entendido» o «Necesito más información», que lleva a WhatsApp con la duda ya escrita.
+// En los casos delicados (w: true) el botón de WhatsApp sale directamente.
 export default function Assistant({ locale }: { locale: Locale }) {
   const d = t(locale).assistant;
   const topics = assistantTopics[locale];
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: d.hello }]);
   const [topicId, setTopicId] = useState<string | null>(null);
-  const [input, setInput] = useState("");
+  const [current, setCurrent] = useState<QA | null>(null);
+  const [stage, setStage] = useState<Stage>("topics");
+  const [typing, setTyping] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const topic = topics.find((x) => x.id === topicId) ?? null;
 
-  useEffect(() => { body.current?.scrollTo({ top: body.current.scrollHeight, behavior: "smooth" }); }, [msgs, open, topicId]);
+  useEffect(() => { body.current?.scrollTo({ top: body.current.scrollHeight, behavior: "smooth" }); }, [msgs, open, stage, typing]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const say = (me: string, bot: string) => {
+  // Mensaje de la clienta y, un instante después, la respuesta y los botones siguientes.
+  const say = (me: string, bot: string, next: Stage) => {
     setMsgs((m) => [...m, { from: "me", text: me }]);
-    setTimeout(() => setMsgs((m) => [...m, { from: "bot", text: bot }]), 400);
+    setTyping(true);
+    setTimeout(() => { setMsgs((m) => [...m, { from: "bot", text: bot }]); setStage(next); setTyping(false); }, 400);
   };
 
   const pickTopic = (id: string) => {
     const tp = topics.find((x) => x.id === id);
     if (!tp) return;
     setTopicId(id);
-    say(tp.label, d.topicIntro.replace("{topic}", tp.label.toLowerCase()));
+    say(tp.label, d.topicIntro.replace("{topic}", tp.label.toLowerCase()), "questions");
   };
+  const pickQuestion = (qa: QA) => { setCurrent(qa); say(qa.q, fillAnswer(qa.a, locale), "answer"); };
 
-  const ask = (q: string) => {
-    if (!q.trim()) return;
-    const hit = findAnswer(q, topics, topicId ?? undefined);
-    if (hit) setTopicId(hit.topic.id);
-    say(q, hit ? fillAnswer(hit.qa.a, locale) : d.fallback);
-    setInput("");
-  };
+  const waHref = () =>
+    `${site.whatsapp}?text=${encodeURIComponent(d.waText.replace("{topic}", topic?.label ?? "").replace("{q}", current?.q ?? ""))}`;
+  const WaButton = () => (
+    <a href={waHref()} rel="noopener noreferrer" className="chip chip--wa"><IconWhatsApp size={16} /> {d.waAsk}</a>
+  );
 
   if (!open)
     return (
@@ -70,18 +76,32 @@ export default function Assistant({ locale }: { locale: Locale }) {
         {msgs.map((m, i) => (
           <div key={i} className={`bubble bubble--${m.from}`}>{m.text}</div>
         ))}
-        {topic ? (
-          <div className="chips chips--questions">
-            {topic.qa.map((qa) => (
-              <button key={qa.q} className="chip chip--q" onClick={() => say(qa.q, fillAnswer(qa.a, locale))}>{qa.q}</button>
-            ))}
-            <button className="chip chip--back" onClick={() => setTopicId(null)}>{d.back}</button>
-          </div>
-        ) : (
+        {!typing && stage === "topics" && (
           <div className="chips">
             {topics.map((tp) => (
               <button key={tp.id} className="chip" onClick={() => pickTopic(tp.id)}>{tp.label}</button>
             ))}
+          </div>
+        )}
+        {!typing && stage === "questions" && topic && (
+          <div className="chips chips--questions">
+            {topic.qa.map((qa) => (
+              <button key={qa.q} className="chip chip--q" onClick={() => pickQuestion(qa)}>{qa.q}</button>
+            ))}
+            <button className="chip chip--back" onClick={() => setStage("topics")}>{d.back}</button>
+          </div>
+        )}
+        {!typing && stage === "answer" && current && (
+          <div className="chips chips--next">
+            {current.w && <WaButton />}
+            <button className="chip chip--ok" onClick={() => say(d.understood, d.otherDoubt, "questions")}>{d.understood}</button>
+            {!current.w && <button className="chip" onClick={() => say(d.more, d.moreReply, "more")}>{d.more}</button>}
+          </div>
+        )}
+        {!typing && stage === "more" && (
+          <div className="chips chips--next">
+            <WaButton />
+            <button className="chip chip--back" onClick={() => setStage("questions")}>{d.otherQuestions}</button>
           </div>
         )}
       </div>
@@ -89,10 +109,6 @@ export default function Assistant({ locale }: { locale: Locale }) {
         <Link href={`/${locale}/reservar/`} className="btn btn--primary">{d.book}</Link>
         <a href={site.whatsapp} rel="noopener noreferrer" className="btn btn--ghost" aria-label={d.whatsapp}><IconWhatsApp size={15} /> WhatsApp</a>
       </div>
-      <form className="assistant-panel__form" onSubmit={(e) => { e.preventDefault(); ask(input); }}>
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={d.placeholder} aria-label={d.placeholder} />
-        <button type="submit" aria-label={d.send}><IconSend /></button>
-      </form>
     </div>
   );
 }
