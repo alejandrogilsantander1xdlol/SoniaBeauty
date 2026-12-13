@@ -153,8 +153,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .mobile-menu__foot { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 18px; }
 }
 @media (max-width: 960px) {
-  .nav, .header__actions .btn, .header__actions .lang { display: none; }
+  .nav, .header__actions .btn { display: none; }
   .burger { display: inline-flex; }
+  /* Idiomas siempre visibles en la barra de arriba del móvil (también siguen dentro del menú) */
+  .header__inner { gap: 10px; }
+  .header__actions { gap: 10px; }
+  .header__actions .lang { background: rgba(247, 243, 232, .7); }
+  .header__actions .lang a { padding: 8px 9px; }
+}
+@media (max-width: 480px) {
+  .header__logo { width: clamp(96px, 30vw, 132px); }
+  .header.is-scrolled .header__logo { width: clamp(90px, 27vw, 112px); }
+  .header__actions .lang a { padding: 8px 6px; letter-spacing: .08em; }
 }
 
 /* ---------- Hero ---------- */
