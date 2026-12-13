@@ -42,10 +42,11 @@ La reserva se conecta al Google Calendar de Sonia mediante un script de Google (
 - La URL del script (termina en `/exec`) se pone en `site.booking.calendarUrl` de `lib/data.ts`.
   - Si está vacía, la reserva funciona como maqueta: no envía nada y todas las horas salen libres.
   - Con la URL, la web lee las horas ocupadas y el script vuelve a comprobar el hueco antes de crear el evento. El evento invita a la clienta por correo.
+- Recordatorios por correo a la clienta 24 h y 3 h antes, en su idioma: función `enviarRecordatorios`, programada cada 15 minutos al ejecutar `configurar` una vez en la cuenta de Sonia. Los de WhatsApp los envía Sonia a mano.
 
 ## Pendiente para la fase 2
 
-Panel de control, recordatorios automáticos (correo y WhatsApp Business), reseñas reales de Google y fotos reales.
+Panel de control, recordatorios automáticos por WhatsApp Business (hoy los envía Sonia a mano), reseñas reales de Google y fotos reales.
 
 ## Publicación (Vercel)
 
