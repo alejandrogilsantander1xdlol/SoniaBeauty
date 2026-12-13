@@ -9,6 +9,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 const fmt = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+// Duración legible: 45 min · 1 h · 1 h 30 min
+const dur = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 
 // Maqueta: simula algunas horas ocupadas para que el calendario se vea real.
 const busy = (date: string, minute: number) => {
@@ -19,7 +21,9 @@ const busy = (date: string, minute: number) => {
 export default function Booking({ locale }: { locale: Locale }) {
   const d = t(locale).booking;
   const [step, setStep] = useState(0);
-  const [svcId, setSvcId] = useState<string | null>(null);
+  const [selIds, setSelIds] = useState<string[]>([]);
+  // Categorías desplegadas en el paso 1 (se guardan para no cerrarlas al marcar servicios)
+  const [openCats, setOpenCats] = useState<string[]>([categories[0].id]);
   const [day, setDay] = useState<string | null>(null);
   const [time, setTime] = useState<number | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "", consent: false });
@@ -29,12 +33,17 @@ export default function Booking({ locale }: { locale: Locale }) {
   useEffect(() => {
     setNow(new Date());
     const s = new URLSearchParams(window.location.search).get("s");
-    if (s && services.some((x) => x.id === s)) { setSvcId(s); setStep(1); }
+    // Desde la carta: el servicio llega ya marcado y se pueden añadir más
+    const pre = services.find((x) => x.id === s);
+    if (pre) { setSelIds([pre.id]); setOpenCats([pre.cat]); }
   }, []);
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [step]);
 
-  const svc = services.find((s) => s.id === svcId) || null;
-  const cat = svc ? categories.find((c) => c.id === svc.cat) : null;
+  // Servicios elegidos (en el orden de la carta), duración y precio sumados
+  const sel = services.filter((s) => selIds.includes(s.id));
+  const totalMin = sel.reduce((a, s) => a + s.minutes, 0);
+  const totalPrice = sel.reduce((a, s) => a + s.price, 0);
+  const toggle = (id: string) => { setSelIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])); setTime(null); };
 
   const days = useMemo(() => {
     if (!now) return [];
@@ -48,19 +57,25 @@ export default function Booking({ locale }: { locale: Locale }) {
     return out;
   }, [now]);
 
+  // Todas las horas del día. Una hora se puede elegir si desde ella cabe la duración total
+  // sin pisar ninguna hora ocupada ni pasar del cierre.
+  const step_ = site.booking.slotStepMinutes;
   const slots = useMemo(() => {
-    if (!svc || !day || !now) return [];
+    if (!totalMin || !day || !now) return [];
     const open = toMin(site.hours.open), close = toMin(site.hours.close);
     const isToday = day === ymd(now);
     const earliest = now.getHours() * 60 + now.getMinutes() + site.booking.minAdvanceMinutes;
-    const out: number[] = [];
-    for (let m = open; m + svc.minutes + site.booking.bufferMinutes <= close; m += site.booking.slotStepMinutes) {
+    const need = totalMin + site.booking.bufferMinutes;
+    const out: { m: number; ok: boolean }[] = [];
+    for (let m = open; m < close; m += step_) {
       if (isToday && m < earliest) continue;
-      if (busy(day, m)) continue;
-      out.push(m);
+      let ok = m + need <= close;
+      for (let x = m; ok && x < m + need; x += step_) if (busy(day, x)) ok = false;
+      out.push({ m, ok });
     }
     return out;
-  }, [svc, day, now]);
+  }, [totalMin, day, now, step_]);
+  const anyFree = slots.some((x) => x.ok);
 
   useEffect(() => {
     if (step === 1 && !day && days.length) setDay(days.find((x) => x.open)?.key ?? null);
@@ -104,24 +119,32 @@ export default function Booking({ locale }: { locale: Locale }) {
         {step === 0 && (
           <section key="s0" style={{ animation: "fadeUp .5s var(--ease) both" }}>
             <h2>{d.chooseService}</h2>
-            {categories.map((c, ci) => (
-              <details key={c.id} className="svc-group" open={svc ? svc.cat === c.id : ci === 0}>
+            <p className="svc-hint">{d.pickHint}</p>
+            {categories.map((c) => (
+              <details key={c.id} className="svc-group" open={openCats.includes(c.id)}
+                onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setOpenCats((v) => (o ? (v.includes(c.id) ? v : [...v, c.id]) : v.filter((x) => x !== c.id))); }}>
                 <summary><img src={c.image} alt="" />{c.name[locale]}</summary>
                 <div className="svc-options">
                   {services.filter((s) => s.cat === c.id).map((s) => (
-                    <button key={s.id} className="svc-option" aria-pressed={svcId === s.id}
-                      onClick={() => { setSvcId(s.id); setTime(null); setStep(1); }}>
-                      <span>{s.name[locale]}<small>{s.minutes} min</small></span>
+                    <button key={s.id} className="svc-option" aria-pressed={selIds.includes(s.id)} onClick={() => toggle(s.id)}>
+                      <i className="svc-option__check" aria-hidden="true"><IconCheck /></i>
+                      <span>{s.name[locale]}<small>{dur(s.minutes)}</small></span>
                       <b>{euro(s.price, locale)}</b>
                     </button>
                   ))}
                 </div>
               </details>
             ))}
+            <div className={`svc-bar${sel.length ? " is-on" : ""}`}>
+              <span className="svc-bar__info">
+                {sel.length ? <><strong>{sel.length} {sel.length === 1 ? d.service1 : d.serviceN}</strong><small>{dur(totalMin)} · {euro(totalPrice, locale)}</small></> : d.pickHint}
+              </span>
+              <button className="btn btn--primary btn--sm" disabled={!sel.length} onClick={() => setStep(1)}>{d.next} →</button>
+            </div>
           </section>
         )}
 
-        {step === 1 && svc && (
+        {step === 1 && sel.length > 0 && (
           <section key="s1" style={{ animation: "fadeUp .5s var(--ease) both" }}>
             <h2>{d.chooseDate}</h2>
             <div className="days" role="group" aria-label={d.chooseDate}>
@@ -135,11 +158,17 @@ export default function Booking({ locale }: { locale: Locale }) {
               ))}
             </div>
             <h3 className="sub">{d.chooseTime}</h3>
-            {slots.length ? (
+            <p className="svc-hint">{d.totalTime}: <strong>{dur(totalMin)}</strong></p>
+            {anyFree ? (
               <div className="slots" role="group" aria-label={d.chooseTime}>
-                {slots.map((m) => (
-                  <button key={m} className="slot" aria-pressed={time === m} onClick={() => setTime(m)}>{fmt(m)}</button>
-                ))}
+                {slots.map(({ m, ok }) => {
+                  // Horas que ocupa la cita elegida (desde la hora de inicio hasta completar la duración)
+                  const inRange = time !== null && m >= time && m < time + totalMin;
+                  return (
+                    <button key={m} className={`slot${inRange ? " is-range" : ""}`} disabled={!ok && !inRange} aria-pressed={time === m}
+                      onClick={() => ok && setTime(m)}>{fmt(m)}</button>
+                  );
+                })}
               </div>
             ) : (
               <p className="lead">{d.noSlots}</p>
@@ -196,17 +225,27 @@ export default function Booking({ locale }: { locale: Locale }) {
 
       <aside className="booking__aside summary" aria-label={d.summary}>
         <h3>{d.summary}</h3>
-        {svc && cat ? (
+        {sel.length ? (
           <>
+            {sel.map((s) => (
+              <div key={s.id} className="summary__row summary__svc">
+                <small>{categories.find((c) => c.id === s.cat)?.name[locale]}</small>
+                <strong>{s.name[locale]}</strong>
+                <div className="summary__meta">
+                  <span>{dur(s.minutes)} · {euro(s.price, locale)}</span>
+                  {step < 3 && sel.length > 1 && <button className="summary__remove" onClick={() => toggle(s.id)}>{d.remove}</button>}
+                </div>
+              </div>
+            ))}
             <div className="summary__row">
-              <small>{cat.name[locale]}</small>
-              <strong>{svc.name[locale]}</strong>
-              <div style={{ fontSize: 14, color: "var(--ink-soft)" }}>{svc.minutes} min {step < 3 && <button onClick={() => setStep(0)} style={{ background: "none", border: 0, textDecoration: "underline", padding: 0, marginLeft: 8, fontSize: 13 }}>{d.change}</button>}</div>
+              <small>{d.totalTime}</small>
+              <strong>{dur(totalMin)}</strong>
+              {step < 3 && <div className="summary__meta"><button className="summary__remove" onClick={() => setStep(0)}>{d.change}</button></div>}
             </div>
             {day && time !== null && (
               <div className="summary__row">
                 <small>{dayLabel(day, { weekday: "long" })}</small>
-                <strong>{dayLabel(day, { day: "numeric", month: "long" })} · {fmt(time)}</strong>
+                <strong>{dayLabel(day, { day: "numeric", month: "long" })} · {fmt(time)} – {fmt(time + totalMin)}</strong>
               </div>
             )}
             <div className="summary__row">
@@ -215,7 +254,7 @@ export default function Booking({ locale }: { locale: Locale }) {
             </div>
             <div className="summary__total">
               <span style={{ fontSize: 13 }}>{d.total}</span>
-              <strong>{euro(svc.price, locale)}</strong>
+              <strong>{euro(totalPrice, locale)}</strong>
             </div>
           </>
         ) : (

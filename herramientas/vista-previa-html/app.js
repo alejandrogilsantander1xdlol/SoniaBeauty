@@ -183,6 +183,8 @@ window.SBSInit = function () {
     var ymd = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
     var toMin = function (s) { var p = s.split(":"); return +p[0] * 60 + +p[1]; };
     var fmt = function (m) { return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
+    var dur = function (m) { return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); };
+    var checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var busy = function (date, minute) { var h = 0, s = date + minute; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 4 === 0; };
     var parse = function (key) { var p = key.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
     // Gallego con nombres escritos a mano: algunos navegadores no lo traen
@@ -194,9 +196,11 @@ window.SBSInit = function () {
       return G.ms[d.getMonth()];
     };
     var now = new Date();
-    var st = { step: 0, svc: null, day: null, time: null, form: { name: "", phone: "", email: "", notes: "", consent: false }, err: {} };
+    // Varios servicios: sel = ids elegidos; open = categorías desplegadas en el paso 1
+    var st = { step: 0, sel: [], open: [D.categories[0].id], day: null, time: null, form: { name: "", phone: "", email: "", notes: "", consent: false }, err: {} };
     var q = new URLSearchParams(window.SBS_QUERY != null ? window.SBS_QUERY : location.search).get("s");
-    if (q && D.services.some(function (s) { return s.id === q; })) { st.svc = q; st.step = 1; }
+    var preSvc = D.services.filter(function (s) { return s.id === q; })[0];
+    if (preSvc) { st.sel = [preSvc.id]; st.open = [preSvc.cat]; }
 
     var days = [];
     for (var i = 0; i < K.daysAhead; i++) {
@@ -204,22 +208,42 @@ window.SBSInit = function () {
       if (H.days.indexOf(dt.getDay()) < 0) continue;
       days.push({ date: dt, key: ymd(dt), open: K.closedDates.indexOf(ymd(dt)) < 0 });
     }
-    var svcOf = function () { return D.services.filter(function (s) { return s.id === st.svc; })[0] || null; };
+    var selOf = function () { return D.services.filter(function (s) { return st.sel.indexOf(s.id) >= 0; }); };
+    var totals = function () { return selOf().reduce(function (a, s) { a.min += s.minutes; a.price += s.price; return a; }, { min: 0, price: 0 }); };
+    // Todas las horas del día; se puede elegir una si desde ella cabe la duración total sin pisar horas ocupadas
     var slots = function () {
-      var s = svcOf(); if (!s || !st.day) return [];
-      var open = toMin(H.open), close = toMin(H.close), out = [];
+      var t = totals(); if (!t.min || !st.day) return [];
+      var open = toMin(H.open), close = toMin(H.close), out = [], step = K.slotStepMinutes, need = t.min + K.bufferMinutes;
       var earliest = now.getHours() * 60 + now.getMinutes() + K.minAdvanceMinutes;
-      for (var m = open; m + s.minutes + K.bufferMinutes <= close; m += K.slotStepMinutes) {
+      for (var m = open; m < close; m += step) {
         if (st.day === ymd(now) && m < earliest) continue;
-        if (busy(st.day, m)) continue;
-        out.push(m);
+        var ok = m + need <= close;
+        for (var x = m; ok && x < m + need; x += step) if (busy(st.day, x)) ok = false;
+        out.push({ m: m, ok: ok });
       }
       return out;
     };
+    function barHtml() {
+      var n = st.sel.length, t = totals();
+      return '<span class="svc-bar__info">' + (n ? "<strong>" + n + " " + esc(n === 1 ? B.service1 : B.serviceN) + "</strong><small>" + dur(t.min) + " · " + euro(t.price) + "</small>" : esc(B.pickHint)) +
+        '</span><button type="button" class="btn btn--primary btn--sm" data-go="1"' + (n ? "" : " disabled") + ">" + esc(B.next) + " →</button>";
+    }
+    function asideHtml() {
+      var list = selOf(), t = totals(), h = '<aside class="booking__aside summary"><h3>' + esc(B.summary) + "</h3>";
+      if (!list.length) return h + '<p style="color:var(--ink-soft);font-size:15px">—</p></aside>';
+      list.forEach(function (s) {
+        var c = D.categories.filter(function (x) { return x.id === s.cat; })[0];
+        h += '<div class="summary__row summary__svc"><small>' + esc(c ? c.name[lang] : "") + "</small><strong>" + esc(s.name[lang]) + '</strong><div class="summary__meta"><span>' + dur(s.minutes) + " · " + euro(s.price) + "</span>" +
+          (st.step < 3 && list.length > 1 ? '<button type="button" class="summary__remove" data-remove="' + s.id + '">' + esc(B.remove) + "</button>" : "") + "</div></div>";
+      });
+      h += '<div class="summary__row"><small>' + esc(B.totalTime) + "</small><strong>" + dur(t.min) + "</strong>" + (st.step < 3 ? '<div class="summary__meta"><button type="button" class="summary__remove" data-go="0">' + esc(B.change) + "</button></div>" : "") + "</div>";
+      if (st.day && st.time !== null) h += '<div class="summary__row"><small>' + label(st.day, { weekday: "long" }) + "</small><strong>" + label(st.day, { day: "numeric", month: "long" }) + " · " + fmt(st.time) + " – " + fmt(st.time + t.min) + "</strong></div>";
+      return h + '<div class="summary__row"><small>' + esc(site.address.street) + "</small><strong>" + esc(site.address.city) + '</strong></div><div class="summary__total"><span style="font-size:13px">' + esc(B.total) + "</span><strong>" + euro(t.price) + "</strong></div></aside>";
+    }
 
     function render() {
-      var s = svcOf();
-      var cat = s ? D.categories.filter(function (c) { return c.id === s.cat; })[0] : null;
+      var t = totals();
+      if (st.step === 1 && !st.sel.length) st.step = 0;
       if (st.step === 1 && !st.day) { var f = days.filter(function (x) { return x.open; })[0]; st.day = f ? f.key : null; }
       var home = homeHref;
       var h = '<a class="booking__close" href="' + home + '" aria-label="' + esc(B.close) + '" title="' + esc(B.close) + '"><span aria-hidden="true">×</span></a>' +
@@ -229,21 +253,26 @@ window.SBSInit = function () {
       }).join("") + "</ol>";
       h += '<section style="animation:fadeUp .5s var(--ease) both">';
       if (st.step === 0) {
-        h += "<h2>" + esc(B.chooseService) + "</h2>";
-        D.categories.forEach(function (c, ci) {
-          var open = s ? s.cat === c.id : ci === 0;
-          h += '<details class="svc-group"' + (open ? " open" : "") + '><summary><img src="' + c.image + '" alt="">' + esc(c.name[lang]) + '</summary><div class="svc-options">' +
+        h += "<h2>" + esc(B.chooseService) + '</h2><p class="svc-hint">' + esc(B.pickHint) + "</p>";
+        D.categories.forEach(function (c) {
+          var open = st.open.indexOf(c.id) >= 0;
+          h += '<details class="svc-group" data-cat="' + c.id + '"' + (open ? " open" : "") + '><summary><img src="' + c.image + '" alt="">' + esc(c.name[lang]) + '</summary><div class="svc-options">' +
             D.services.filter(function (x) { return x.cat === c.id; }).map(function (x) {
-              return '<button type="button" class="svc-option" data-svc="' + x.id + '" aria-pressed="' + (st.svc === x.id) + '"><span>' + esc(x.name[lang]) + "<small>" + x.minutes + " min</small></span><b>" + euro(x.price) + "</b></button>";
+              return '<button type="button" class="svc-option" data-svc="' + x.id + '" aria-pressed="' + (st.sel.indexOf(x.id) >= 0) + '"><i class="svc-option__check" aria-hidden="true">' + checkIcon + "</i><span>" + esc(x.name[lang]) + "<small>" + dur(x.minutes) + "</small></span><b>" + euro(x.price) + "</b></button>";
             }).join("") + "</div></details>";
         });
+        h += '<div class="svc-bar' + (st.sel.length ? " is-on" : "") + '">' + barHtml() + "</div>";
       } else if (st.step === 1) {
         h += "<h2>" + esc(B.chooseDate) + '</h2><div class="days" role="group">' + days.map(function (x) {
           return '<button type="button" class="day" data-day="' + x.key + '"' + (x.open ? "" : " disabled") + ' aria-pressed="' + (st.day === x.key) + '"><small>' + label(x.key, { weekday: "short" }) +
             "</small><b>" + x.date.getDate() + "</b><small>" + (x.open ? label(x.key, { month: "short" }) : esc(B.closed)) + "</small></button>";
         }).join("") + '</div><h3 class="sub">' + esc(B.chooseTime) + "</h3>";
         var sl = slots();
-        h += sl.length ? '<div class="slots" role="group">' + sl.map(function (m) { return '<button type="button" class="slot" data-time="' + m + '" aria-pressed="' + (st.time === m) + '">' + fmt(m) + "</button>"; }).join("") + "</div>"
+        h += '<p class="svc-hint">' + esc(B.totalTime) + ": <strong>" + dur(t.min) + "</strong></p>";
+        h += sl.some(function (x) { return x.ok; }) ? '<div class="slots" role="group">' + sl.map(function (x) {
+            var inRange = st.time !== null && x.m >= st.time && x.m < st.time + t.min;
+            return '<button type="button" class="slot' + (inRange ? " is-range" : "") + '" data-time="' + x.m + '"' + (x.ok || inRange ? "" : " disabled") + (x.ok ? "" : ' data-nostart="1"') + ' aria-pressed="' + (st.time === x.m) + '">' + fmt(x.m) + "</button>";
+          }).join("") + "</div>"
           : '<p class="lead">' + esc(B.noSlots) + "</p>";
         h += '<div class="booking__nav"><button type="button" class="btn btn--ghost" data-go="0">' + esc(B.back) + '</button><button type="button" class="btn btn--primary" data-go="2"' +
           (st.time === null ? ' disabled style="opacity:.45"' : "") + ">" + esc(B.next) + "</button></div>";
@@ -261,22 +290,31 @@ window.SBSInit = function () {
           esc(B.doneTitle) + '</h2><p class="lead" style="margin:0 auto">' + esc(B.doneText) + '</p><div class="booking__nav" style="justify-content:center"><a class="btn btn--primary" href="' + homeHref + '">' + esc(B.home) + "</a></div></div>";
       }
       h += "</section></div>";
-      h += '<aside class="booking__aside summary"><h3>' + esc(B.summary) + "</h3>";
-      if (s && cat) {
-        h += '<div class="summary__row"><small>' + esc(cat.name[lang]) + "</small><strong>" + esc(s.name[lang]) + '</strong><div style="font-size:14px;color:var(--ink-soft)">' + s.minutes + " min" +
-          (st.step < 3 ? ' <button type="button" data-go="0" style="background:none;border:0;text-decoration:underline;padding:0;margin-left:8px;font-size:13px">' + esc(B.change) + "</button>" : "") + "</div></div>";
-        if (st.day && st.time !== null) h += '<div class="summary__row"><small>' + label(st.day, { weekday: "long" }) + "</small><strong>" + label(st.day, { day: "numeric", month: "long" }) + " · " + fmt(st.time) + "</strong></div>";
-        h += '<div class="summary__row"><small>' + esc(site.address.street) + "</small><strong>" + esc(site.address.city) + '</strong></div><div class="summary__total"><span style="font-size:13px">' + esc(B.total) + "</span><strong>" + euro(s.price) + "</strong></div>";
-      } else h += '<p style="color:var(--ink-soft);font-size:15px">—</p>';
-      h += "</aside>";
+      h += asideHtml();
       root.innerHTML = h;
       bind();
     }
     function go(step) { st.step = step; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    function toggle(id) {
+      var i = st.sel.indexOf(id);
+      if (i >= 0) st.sel.splice(i, 1); else st.sel.push(id);
+      st.time = null;
+      if (st.step !== 0) { render(); return; }
+      $$("[data-svc]", root).forEach(function (b) { b.setAttribute("aria-pressed", String(st.sel.indexOf(b.getAttribute("data-svc")) >= 0)); });
+      var bar = $(".svc-bar", root); bar.className = "svc-bar" + (st.sel.length ? " is-on" : ""); bar.innerHTML = barHtml();
+      var aside = $(".booking__aside", root); aside.outerHTML = asideHtml();
+      $$(".svc-bar [data-go], .booking__aside [data-go]", root).forEach(function (b) { b.addEventListener("click", function () { if (!b.disabled) go(+b.getAttribute("data-go")); }); });
+      $$(".booking__aside [data-remove]", root).forEach(function (b) { b.addEventListener("click", function () { toggle(b.getAttribute("data-remove")); }); });
+    }
     function bind() {
-      $$("[data-svc]", root).forEach(function (b) { b.addEventListener("click", function () { st.svc = b.getAttribute("data-svc"); st.time = null; go(1); }); });
+      // Marcar o quitar un servicio: solo se actualizan la casilla, la barra y el resumen
+      $$("[data-svc]", root).forEach(function (b) { b.addEventListener("click", function () { toggle(b.getAttribute("data-svc")); }); });
+      $$("[data-remove]", root).forEach(function (b) { b.addEventListener("click", function () { toggle(b.getAttribute("data-remove")); }); });
+      $$("details[data-cat]", root).forEach(function (el) {
+        el.addEventListener("toggle", function () { var id = el.getAttribute("data-cat"), i = st.open.indexOf(id); if (el.open && i < 0) st.open.push(id); if (!el.open && i >= 0) st.open.splice(i, 1); });
+      });
       $$("[data-day]", root).forEach(function (b) { b.addEventListener("click", function () { st.day = b.getAttribute("data-day"); st.time = null; render(); }); });
-      $$("[data-time]", root).forEach(function (b) { b.addEventListener("click", function () { st.time = +b.getAttribute("data-time"); render(); }); });
+      $$("[data-time]", root).forEach(function (b) { b.addEventListener("click", function () { if (b.getAttribute("data-nostart")) return; st.time = +b.getAttribute("data-time"); render(); }); });
       $$("[data-go]", root).forEach(function (b) { b.addEventListener("click", function () { if (!b.disabled) go(+b.getAttribute("data-go")); }); });
       $$("[data-f]", root).forEach(function (el) {
         el.addEventListener("input", function () { var k = el.getAttribute("data-f"); st.form[k] = el.type === "checkbox" ? el.checked : el.value; });
