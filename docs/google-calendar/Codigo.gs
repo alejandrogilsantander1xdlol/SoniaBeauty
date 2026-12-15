@@ -35,8 +35,7 @@ var CONFIG = {
     "2027-01-01",
     "2027-01-06"
   ],
-  "whatsapp": "https://wa.me/34652074943",
-  "whatsappPhone": "+34652074943"
+  "whatsapp": "https://wa.me/34652074943"
 };
 
 var SERVICES = {
@@ -674,51 +673,33 @@ function whenText_(start, end) {
     ", de " + Utilities.formatDate(start, tz, "HH:mm") + " a " + Utilities.formatDate(end, tz, "HH:mm") + " (hora de España)";
 }
 
-// Aviso a Sonia de cada reserva nueva: WhatsApp (CallMeBot, gratis) + correo de respaldo.
-// La clave de CallMeBot NO va en el código: se guarda en Configuración del proyecto → Propiedades del script,
-// con el nombre CALLMEBOT_APIKEY. Si falta o CallMeBot falla, la reserva se guarda igual y llega el correo.
+// Aviso a Sonia por correo de cada reserva nueva (a la cuenta de Google donde está su calendario).
+// Si el correo fallara, la reserva se guarda igual.
 function avisarSonia_(r) {
-  var text = "Nueva reserva web\n" +
+  var text = "Nueva reserva desde la web\n\n" +
     "Clienta: " + r.name + "\n" +
-    "Tel: " + r.phone + "\n" +
+    "Teléfono: " + r.phone + "\n" +
+    "Correo: " + r.email + "\n" +
     "Cuándo: " + r.when + "\n" +
     "Servicios: " + r.names.join(" + ") + "\n" +
     "Duración: " + r.minutes + " min · Total: " + r.price + " €" +
-    (r.notes ? "\nNotas: " + r.notes : "");
-  var props = PropertiesService.getScriptProperties();
-  var key = props.getProperty("CALLMEBOT_APIKEY");
-  var to = props.getProperty("CALLMEBOT_PHONE") || CONFIG.whatsappPhone;
-  var waOk = false;
-  if (key) {
-    try {
-      var res = UrlFetchApp.fetch("https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(to) +
-        "&text=" + encodeURIComponent(text) + "&apikey=" + encodeURIComponent(key), { muteHttpExceptions: true });
-      waOk = res.getResponseCode() === 200;
-      if (!waOk) Logger.log("CallMeBot respondió " + res.getResponseCode() + ": " + res.getContentText().slice(0, 300));
-    } catch (err) {
-      Logger.log("CallMeBot falló: " + err);
-    }
-  }
+    (r.notes ? "\nNotas: " + r.notes : "") +
+    "\n\nLa cita ya está en tu Google Calendar.";
   try {
-    MailApp.sendEmail({
-      to: calendar_().getId(),
-      subject: "Nueva reserva: " + r.name + " · " + r.when,
-      body: text + "\n\nCorreo de la clienta: " + r.email + "\n\nLa cita ya está en tu Google Calendar." +
-        (key && !waOk ? "\n\n(El aviso por WhatsApp no se pudo enviar esta vez.)" : ""),
-      name: CONFIG.businessName,
-    });
+    MailApp.sendEmail({ to: calendar_().getId(), subject: "Nueva reserva: " + r.name + " · " + r.when, body: text, name: CONFIG.businessName });
+    return true;
   } catch (err) {
     Logger.log("Correo a Sonia falló: " + err);
+    return false;
   }
-  return waOk;
 }
 
-// Prueba del aviso a Sonia (botón Ejecutar): manda un WhatsApp y un correo de ejemplo.
+// Prueba del aviso a Sonia (botón Ejecutar): manda un correo de ejemplo.
 function probarAviso() {
   var start = new Date(Date.now() + 86400000), end = new Date(start.getTime() + 3600000);
   var ok = avisarSonia_({ name: "Clienta de prueba", phone: "600 000 000", email: "prueba@ejemplo.com",
     names: ["Manicura semipermanente"], when: whenText_(start, end), minutes: 60, price: 19, notes: "" });
-  Logger.log(ok ? "WhatsApp enviado. Revisa también el correo." : "WhatsApp NO enviado (revisa CALLMEBOT_APIKEY). El correo sí se ha enviado.");
+  Logger.log(ok ? "Correo de prueba enviado a " + calendar_().getId() : "No se pudo enviar el correo de prueba.");
 }
 
 function calendar_() {

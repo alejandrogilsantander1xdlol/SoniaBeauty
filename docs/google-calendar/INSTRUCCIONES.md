@@ -82,29 +82,11 @@ Con la URL, yo hago esto:
 
 ---
 
-## Aviso a Sonia por WhatsApp y correo en cada reserva
+## Aviso a Sonia por correo en cada reserva
 
-Con cada reserva, Sonia recibe un WhatsApp (gratis, mediante CallMeBot) y un correo de respaldo. La invitación a la clienta incluye la fecha y la hora con «(hora de España)».
+Con cada reserva, Sonia recibe un correo en su Gmail con la clienta, el teléfono, el correo, los servicios, la fecha y hora, el total y las notas. La invitación a la clienta incluye la fecha y la hora con «(hora de España)».
 
-**A. Conseguir la clave de CallMeBot (en el móvil de Sonia, una sola vez)**
-
-1. Guardar en contactos el número **+34 663 59 43 94** (nombre: CallMeBot).
-2. Enviarle por WhatsApp exactamente: `I allow callmebot to send me messages`
-3. En unos segundos responde «API Activated for your phone number. Your APIKEY is …». Ese número es la clave. Si no llega en 2 minutos, hay que volver a intentarlo pasadas 24 horas.
-
-**B. Guardar la clave en el script (en el ordenador)**
-
-1. script.google.com → proyecto **Reservas web Sonia** → rueda dentada **«Configuración del proyecto»**.
-2. Abajo, **«Propiedades del script»** → **«Añadir propiedad del script»**.
-3. Propiedad: `CALLMEBOT_APIKEY` · Valor: la clave que llegó por WhatsApp → **«Guardar propiedades del script»**.
-
-La clave no está en el código ni en la web: solo en la cuenta de Sonia.
-
-**C. Probar**
-
-En el editor, elegir la función **probarAviso** → **Ejecutar** (acepta el nuevo permiso de «conectarse a un servicio externo»). A Sonia le llegan un WhatsApp y un correo de ejemplo.
-
-Si el WhatsApp falla algún día, la reserva se guarda igual y el correo llega igualmente.
+Para probarlo: en el editor, elegir la función **probarAviso** → **Ejecutar**. Le llega a Sonia un correo de ejemplo.
 
 ---
 
