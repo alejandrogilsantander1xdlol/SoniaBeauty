@@ -45,6 +45,14 @@ La reserva se conecta al Google Calendar de Sonia mediante un script de Google (
 - Recordatorios por correo a la clienta 24 h y 3 h antes, en su idioma: función `enviarRecordatorios`, programada cada 15 minutos al ejecutar `configurar` una vez en la cuenta de Sonia. Los de WhatsApp los envía Sonia a mano.
 - Aviso a Sonia por correo en cada reserva. La invitación a la clienta incluye la hora de España.
 
+## Panel de Sonia (hoja de Google)
+
+Sonia edita servicios (precio, duración, visible, nuevos), horario por día, días cerrados y un aviso de portada en una hoja de Google de su cuenta. La crea la función `crearPanel` del script (`herramientas/google-calendar/panel.js`, que se añade a `Codigo.gs` al generarlo).
+
+- El script sirve el contenido en `GET ?action=content` (caché de 30 s) y traduce solo, con Google Translate, lo que falte en inglés, catalán y gallego, escribiéndolo en la hoja para que Sonia pueda corregirlo.
+- La web se publica con los valores de `lib/data.ts` (lo que ve Google y lo que se muestra si la hoja falla) y, al abrirse, aplica el contenido de la hoja (`components/SiteContent.tsx`). Lo que llega se valida; un dato raro se descarta.
+- La reserva y el script usan los mismos datos: servicios ocultos no se pueden reservar y el horario se comprueba por día.
+
 ## Pendiente para la fase 2
 
 Panel de control, recordatorios automáticos por WhatsApp Business (hoy los envía Sonia a mano), reseñas reales de Google y fotos reales.

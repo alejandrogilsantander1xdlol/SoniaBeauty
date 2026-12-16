@@ -210,3 +210,58 @@ export function dateLabel(date: Date, opts: Intl.DateTimeFormatOptions, locale: 
   if (opts.day) return `${date.getDate()} de ${glDates.ml[date.getMonth()]}`;
   return glDates.ms[date.getMonth()];
 }
+
+// ---------------------------------------------------------------------------
+// Contenido editable por Sonia desde su hoja de Google (panel).
+// Estos son los valores por defecto: los usa la web hasta que llega lo de la hoja
+// (y siempre, si la hoja no está disponible).
+// ---------------------------------------------------------------------------
+export type Hours = Record<number, { open: string; close: string }>; // 0 = domingo … 6 = sábado; sin clave = cerrado
+export type ClosedRange = [string, string, string]; // desde, hasta (AAAA-MM-DD), motivo
+export type Notice = { text: L; from: string; to: string } | null;
+export type SiteContent = { services: Service[]; hours: Hours; closed: ClosedRange[]; notice: Notice };
+
+export const defaultHours: Hours = Object.fromEntries(site.hours.days.map((d) => [d, { open: site.hours.open, close: site.hours.close }]));
+export const defaultContent: SiteContent = {
+  services,
+  hours: defaultHours,
+  closed: site.booking.closedDates.map((d): ClosedRange => [d, d, ""]),
+  notice: null,
+};
+
+export const isClosedDate = (key: string, closed: ClosedRange[]) => closed.some(([a, b]) => key >= a && key <= b);
+
+const hourWords: Record<Locale, { days: string[]; range: string; and: string; closed: string; hol: string; midday: string; plural: boolean }> = {
+  es: { days: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], range: "a", and: "y", closed: "cerrado", hol: "festivos", midday: "sin cerrar a mediodía", plural: false },
+  en: { days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], range: "to", and: "and", closed: "closed", hol: "public holidays", midday: "open through lunchtime", plural: true },
+  ca: { days: ["diumenge", "dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte"], range: "a", and: "i", closed: "tancat", hol: "festius", midday: "sense tancar al migdia", plural: false },
+  gl: { days: ["domingo", "luns", "martes", "mércores", "xoves", "venres", "sábado"], range: "a", and: "e", closed: "pechado", hol: "festivos", midday: "sen pechar ao mediodía", plural: false },
+};
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Texto del horario a partir de los días: «Lunes a sábado: 10:00 – 20:00», «Domingo y festivos: cerrado»…
+export function hoursInfo(hours: Hours, locale: Locale) {
+  const w = hourWords[locale];
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const groups: { from: number; to: number; open: string; close: string }[] = [];
+  let prev: number | null = null;
+  for (const d of order) {
+    const h = hours[d];
+    const last = groups[groups.length - 1];
+    if (h && last && prev !== null && hours[prev] && last.to === prev && last.open === h.open && last.close === h.close) last.to = d;
+    else if (h) groups.push({ from: d, to: d, open: h.open, close: h.close });
+    prev = d;
+  }
+  const label = (g: { from: number; to: number }) => cap(g.from === g.to ? w.days[g.from] : `${w.days[g.from]} ${w.range} ${w.days[g.to]}`);
+  const span = (g: { open: string; close: string }) => `${g.open} – ${g.close}`;
+  const closedDays = order.filter((d) => !hours[d]).map((d) => w.days[d] + (w.plural ? "s" : ""));
+  const closedLabel = closedDays.length
+    ? `${closedDays.length > 1 ? closedDays.slice(0, -1).join(", ") + ", " + closedDays[closedDays.length - 1] : closedDays[0]} ${w.and} ${w.hol}`
+    : w.hol;
+  const lines = [...groups.map((g) => `${label(g)}: ${span(g)}`), `${cap(closedLabel)}: ${w.closed}`];
+  const hero = groups.length === 1 ? `${label(groups[0])} · ${span(groups[0])}` : groups.map((g) => `${label(g)} ${span(g)}`).join(" · ");
+  return { lines, hero: hero || lines[lines.length - 1], sentence: `${lines.join(". ")}. ${cap(w.midday)}.` };
+}
+
+// Sustituye {hours} en un texto por la frase del horario.
+export const fillHours = (text: string, hours: Hours, locale: Locale) => text.replace(/\{hours\}/g, () => hoursInfo(hours, locale).sentence);

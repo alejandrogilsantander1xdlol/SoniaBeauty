@@ -5,6 +5,7 @@ import { site, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
 import { assistantTopics, fillAnswer, type QA } from "@/lib/assistant";
 import { IconChat, IconWhatsApp } from "./Icons";
+import { useSiteContent } from "./SiteContent";
 
 type Msg = { from: "bot" | "me"; text: string };
 // topics: lista de servicios · questions: dudas del servicio · answer: tras una respuesta · more: pidió más información
@@ -14,6 +15,7 @@ type Stage = "topics" | "questions" | "answer" | "more";
 // Tras cada respuesta: «Entendido» o «Necesito más información», que lleva a WhatsApp con la duda ya escrita.
 // En los casos delicados (w: true) el botón de WhatsApp sale directamente.
 export default function Assistant({ locale }: { locale: Locale }) {
+  const content = useSiteContent();
   const d = t(locale).assistant;
   const topics = assistantTopics[locale];
   const [open, setOpen] = useState(false);
@@ -45,7 +47,7 @@ export default function Assistant({ locale }: { locale: Locale }) {
     setTopicId(id);
     say(tp.label, d.topicIntro.replace("{topic}", tp.label.toLowerCase()), "questions");
   };
-  const pickQuestion = (qa: QA) => { setCurrent(qa); say(qa.q, fillAnswer(qa.a, locale), "answer"); };
+  const pickQuestion = (qa: QA) => { setCurrent(qa); say(qa.q, fillAnswer(qa.a, locale, content), "answer"); };
 
   const waHref = () =>
     `${site.whatsapp}?text=${encodeURIComponent(d.waText.replace("{topic}", topic?.label ?? "").replace("{q}", current?.q ?? ""))}`;

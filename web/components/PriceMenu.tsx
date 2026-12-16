@@ -1,11 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { categories, services, euro, type Locale } from "@/lib/data";
+import { categories, euro, type Locale } from "@/lib/data";
+import { useSiteContent } from "./SiteContent";
 import { t } from "@/lib/i18n";
 
 export default function PriceMenu({ locale }: { locale: Locale }) {
   const d = t(locale).catalog;
+  const { services } = useSiteContent();
+  // Solo las categorías que tienen algún servicio visible
+  const cats = categories.filter((c) => services.some((s) => s.cat === c.id));
   const [active, setActive] = useState(categories[0].id);
 
   // Permite abrir una categoría desde las tarjetas (#precios-manicura)
@@ -35,19 +39,19 @@ export default function PriceMenu({ locale }: { locale: Locale }) {
     };
   }, []);
 
-  const cat = categories.find((c) => c.id === active)!;
-  const list = services.filter((s) => s.cat === active);
+  const cat = cats.find((c) => c.id === active) || cats[0] || categories[0];
+  const list = services.filter((s) => s.cat === cat.id);
 
   return (
     <div className="menu">
       <div className="menu__tabs" role="tablist" aria-label={d.title}>
-        {categories.map((c) => (
-          <button key={c.id} role="tab" id={`tab-${c.id}`} aria-selected={c.id === active} aria-controls="menu-panel" className="menu__tab" onClick={() => setActive(c.id)}>
+        {cats.map((c) => (
+          <button key={c.id} role="tab" id={`tab-${c.id}`} aria-selected={c.id === cat.id} aria-controls="menu-panel" className="menu__tab" onClick={() => setActive(c.id)}>
             {c.name[locale]}
           </button>
         ))}
       </div>
-      <div className="menu__panel" id="menu-panel" role="tabpanel" aria-labelledby={`tab-${active}`} key={active} style={{ animation: "fadeUp .5s var(--ease) both" }}>
+      <div className="menu__panel" id="menu-panel" role="tabpanel" aria-labelledby={`tab-${cat.id}`} key={cat.id} style={{ animation: "fadeUp .5s var(--ease) both" }}>
         <div className="menu__panel-head">
           <div>
             <h3>{cat.name[locale]}</h3>

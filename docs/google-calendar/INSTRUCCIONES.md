@@ -90,6 +90,30 @@ Para probarlo: en el editor, elegir la función **probarAviso** → **Ejecutar**
 
 ---
 
+## Panel de Sonia (hoja de Google para editar la web)
+
+Con el panel, Sonia cambia ella sola, desde el móvil o el ordenador:
+
+- **Servicios:** precio, duración, ocultar o añadir servicios (se traducen solos al inglés, catalán y gallego).
+- **Horario** de cada día de la semana.
+- **Días cerrados:** festivos y vacaciones.
+- **Aviso:** una franja arriba de la web («Cerrado del 24 al 26», «−20 % en pedicura»…).
+
+Los cambios se ven en la web en menos de un minuto. La reserva, los correos y los recordatorios usan los mismos datos.
+
+**Crear el panel (una sola vez):**
+
+1. Pegar el `Codigo.gs` y el `appsscript.json` nuevos y **Guardar**.
+2. En el desplegable de funciones elegir **crearPanel** → **Ejecutar**. Google pide un permiso nuevo («Ver, editar, crear y eliminar tus hojas de cálculo»): aceptar igual que antes.
+3. En el registro sale «Panel creado. Ábrelo aquí: https://docs.google.com/…». Ese enlace es el panel (también aparece en Google Drive de Sonia como «Sonia Beauty Studio · Panel de la web»).
+4. **Implementar → Gestionar implementaciones → lápiz → Nueva versión → Implementar.**
+
+**Comprobar:** función **probarPanel** → Ejecutar. El registro resume lo que la web está leyendo y avisa si alguna fila tiene un error.
+
+La primera pestaña de la hoja («Cómo usar») explica cada parte a Sonia.
+
+---
+
 ## Para Sonia, en el día a día
 
 - **Bloquear un día** (vacaciones, médico…): crea en su calendario un evento de **todo el día**. La web no ofrecerá horas ese día.
@@ -100,7 +124,7 @@ Para probarlo: en el editor, elegir la función **probarAviso** → **Ejecutar**
 - Los **recordatorios por correo** solo se envían para las citas reservadas desde la web. Si la clienta rechaza la invitación, no se le envían. Si Sonia borra la cita, tampoco.
 - Gmail permite unos 100 correos automáticos al día en una cuenta normal: de sobra para los recordatorios.
 
-## Si cambian servicios, precios, horario o festivos
+## Si se cambia algo que no está en el panel (textos, fotos, categorías)
 
 1. Se cambian en la web (`web/lib/data.ts`).
 2. Se vuelve a generar el programa con `node herramientas/google-calendar/generar.mjs`.

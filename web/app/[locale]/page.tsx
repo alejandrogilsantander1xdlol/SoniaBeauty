@@ -3,7 +3,8 @@ import Logo from "@/components/Logo";
 import PriceMenu from "@/components/PriceMenu";
 import Reveal from "@/components/Reveal";
 import { IconWhatsApp } from "@/components/Icons";
-import { categories, services, site, testimonials, euro, type Locale } from "@/lib/data";
+import { categories, site, testimonials, defaultHours, fillHours, type Locale } from "@/lib/data";
+import { FromPrice, HeroHours, HoursLines, HoursText } from "@/components/SiteContent";
 import { t } from "@/lib/i18n";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
@@ -11,7 +12,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const locale = raw as Locale;
   const d = t(locale);
   const book = `/${locale}/reservar/`;
-  const minPrice = (cat: string) => Math.min(...services.filter((s) => s.cat === cat).map((s) => s.price));
 
   return (
     <>
@@ -29,7 +29,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               <Link href={book} className="btn btn--primary">{d.hero.book}</Link>
               <a href="#servicios" className="btn btn--ghost">{d.hero.services}</a>
             </div>
-            <p className="hero__hours">{d.hero.hours}</p>
+            <p className="hero__hours"><HeroHours locale={locale} /></p>
           </div>
           <div className="hero__visual">
             <div className="hero__frame" aria-hidden="true" />
@@ -71,7 +71,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                 <div className="arch cat__img"><img src={c.image} alt={c.name[locale]} loading="lazy" /></div>
                 <h3>{c.name[locale]}</h3>
                 <p>{c.short[locale]}</p>
-                <span className="cat__from">{d.cats.from} {euro(minPrice(c.id), locale)}</span>
+                <FromPrice cat={c.id} label={d.cats.from} locale={locale} />
               </a>
             ))}
           </div>
@@ -199,7 +199,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               </div>
               <div className="visit__block">
                 <h3>{d.visit.hours}</h3>
-                <p>{d.visit.hoursLines.map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}</p>
+                <p><HoursLines locale={locale} /></p>
               </div>
               <div className="visit__block">
                 <h3>{d.visit.pay}</h3>
@@ -225,7 +225,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             {d.faq.items.map((f) => (
               <details key={f.q}>
                 <summary>{f.q}</summary>
-                <p>{f.a}</p>
+                <p><HoursText text={f.a} locale={locale} /></p>
               </details>
             ))}
           </div>
@@ -245,7 +245,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <Reveal />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "FAQPage",
-        mainEntity: d.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        mainEntity: d.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: fillHours(f.a, defaultHours, locale) } })),
       }) }} />
     </>
   );

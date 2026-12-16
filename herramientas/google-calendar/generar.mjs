@@ -19,7 +19,7 @@ const ts = createRequire(path.join(web, "package.json"))("typescript");
 const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "sbs-gas-"));
 const src = fs.readFileSync(path.join(web, "lib", "data.ts"), "utf8");
 fs.writeFileSync(path.join(tmp, "data.js"), ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 } }).outputText);
-const { site, services } = require(path.join(tmp, "data.js"));
+const { site, services, categories } = require(path.join(tmp, "data.js"));
 fs.rmSync(tmp, { recursive: true, force: true });
 
 const config = {
@@ -37,7 +37,7 @@ const config = {
   daysAhead: site.booking.daysAhead,
   closedDates: site.booking.closedDates,
 };
-const table = Object.fromEntries(services.map((s) => [s.id, { name: s.name.es, names: s.name, minutes: s.minutes, price: s.price }]));
+const table = Object.fromEntries(services.map((s) => [s.id, { name: s.name.es, names: s.name, cat: s.cat, minutes: s.minutes, price: s.price }]));
 config.whatsapp = site.whatsapp;
 
 // Textos del correo de recordatorio en los 4 idiomas de la web ({name}, {when}, {date}, {time}…)
@@ -59,13 +59,17 @@ const code = `// Reservas web de ${site.name} → Google Calendar
 //  - GET  ?action=busy&from=AAAA-MM-DD&to=AAAA-MM-DD → horas ocupadas del calendario (solo inicio y fin, sin detalles).
 //  - POST (JSON) → comprueba la reserva, vuelve a mirar que el hueco esté libre y crea el evento en el calendario,
 //    invitando a la clienta por correo.
+//  - GET  ?action=content → servicios, precios, horario, días cerrados y aviso (del panel de Sonia).
 //  - enviarRecordatorios() (cada 15 min, la programa configurar()) → correo a la clienta 24 h y 3 h antes de la cita.
 //
 // Primera vez: elegir la función «configurar» y pulsar Ejecutar (da permisos y programa los recordatorios).
+// Panel: elegir «crearPanel» y Ejecutar una vez; en el registro sale el enlace a la hoja.
 
 var CONFIG = ${JSON.stringify(config, null, 2)};
 
+// Valores con los que se publicó la web. Si Sonia tiene el panel (hoja de Google), manda lo de la hoja.
 var SERVICES = ${JSON.stringify(table, null, 2)};
+var CATEGORIES = ${JSON.stringify(categories.map((c) => ({ id: c.id, name: c.name.es })), null, 2)};
 
 // Recordatorios por correo a la clienta (24 h y 3 h antes). Los de WhatsApp los envía Sonia a mano.
 var REMINDER = ${JSON.stringify(reminder, null, 2)};
@@ -74,6 +78,10 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   try {
     if (p.action === "busy") return json_(busyBetween_(p.from, p.to));
+    if (p.action === "content") {
+      var c = content_();
+      return json_({ ok: true, services: c.services, hours: c.hours, closed: c.closed, notice: c.notice });
+    }
     return json_({ ok: true, service: "reservas" });
   } catch (err) {
     return json_({ ok: false, error: "server" });
@@ -92,12 +100,14 @@ function doPost(e) {
   var notes = String(b.notes || "").trim().slice(0, 500);
   if (name.length < 2 || phone.replace(/\\D/g, "").length < 9 || !/^\\S+@\\S+\\.\\S+$/.test(email) || b.consent !== true) return json_({ ok: false, error: "invalid" });
 
-  // --- Servicios (duración y precio salen de esta tabla, no del navegador) ---
+  // --- Servicios (duración y precio salen del panel de Sonia o de esta tabla, no del navegador) ---
+  var C = content_();
+  var svc = serviceMap_(C);
   var ids = Array.isArray(b.services) ? b.services.slice(0, 10) : [];
   var list = [], seen = {};
   for (var i = 0; i < ids.length; i++) {
-    var s = SERVICES[ids[i]];
-    if (!s || seen[ids[i]]) return json_({ ok: false, error: "invalid" });
+    var s = svc[ids[i]];
+    if (!s || !s.visible || seen[ids[i]]) return json_({ ok: false, error: "invalid" });
     seen[ids[i]] = true; list.push(s);
   }
   if (!list.length) return json_({ ok: false, error: "invalid" });
@@ -111,8 +121,9 @@ function doPost(e) {
   var startMin = toMin_(b.time);
   var weekday = Number(Utilities.formatDate(start, CONFIG.timeZone, "u")) % 7; // 0 = domingo
   var now = new Date();
-  if (CONFIG.days.indexOf(weekday) < 0 || CONFIG.closedDates.indexOf(b.date) >= 0) return json_({ ok: false, error: "closed" });
-  if (startMin < toMin_(CONFIG.open) || startMin + minutes + CONFIG.bufferMinutes > toMin_(CONFIG.close) || startMin % CONFIG.slotStepMinutes) return json_({ ok: false, error: "hours" });
+  var dayHours = C.hours[weekday];
+  if (!dayHours || isClosedDate_(C, b.date)) return json_({ ok: false, error: "closed" });
+  if (startMin < toMin_(dayHours.open) || startMin + minutes + CONFIG.bufferMinutes > toMin_(dayHours.close) || startMin % CONFIG.slotStepMinutes) return json_({ ok: false, error: "hours" });
   if (start.getTime() < now.getTime() + CONFIG.minAdvanceMinutes * 60000 || start.getTime() > now.getTime() + (CONFIG.daysAhead + 1) * 86400000) return json_({ ok: false, error: "hours" });
 
   // --- Comprobar que sigue libre y crear el evento (con cerrojo para evitar dos reservas a la vez) ---
@@ -224,7 +235,8 @@ function enviarRecordatorios() {
 function reminderText_(ev, whenKey) {
   var lang = REMINDER[ev.getTag("lang")] ? ev.getTag("lang") : "es";
   var R = REMINDER[lang], start = ev.getStartTime();
-  var list = String(ev.getTag("services") || "").split(",").map(function (id) { return SERVICES[id]; }).filter(Boolean);
+  var svc = serviceMap_();
+  var list = String(ev.getTag("services") || "").split(",").map(function (id) { return svc[id]; }).filter(Boolean);
   var minutes = 0, price = 0;
   list.forEach(function (x) { minutes += x.minutes; price += x.price; });
   var vars = {
@@ -312,7 +324,8 @@ function probar() {
   var r = busyBetween_(Utilities.formatDate(now, tz, "yyyy-MM-dd"), Utilities.formatDate(new Date(now.getTime() + 6 * 86400000), tz, "yyyy-MM-dd"));
   Logger.log(JSON.stringify(r));
 }
-`;
+
+` + fs.readFileSync(path.join(here, "panel.js"), "utf8");
 
 const manifest = {
   timeZone: "Europe/Madrid",
@@ -323,6 +336,7 @@ const manifest = {
     "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/script.send_mail",
     "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/spreadsheets",
   ],
   webapp: { executeAs: "USER_DEPLOYING", access: "ANYONE_ANONYMOUS" },
 };

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
+import { NoticeBar } from "./SiteContent";
 import { locales, localeInfo, testimonials, type Locale } from "@/lib/data";
 import { t } from "@/lib/i18n";
 
@@ -41,6 +42,7 @@ export default function Header({ locale }: { locale: Locale }) {
   return (
     <>
       <header className={`header${scrolled ? " is-scrolled" : ""}`}>
+        <NoticeBar locale={locale} closeLabel={{ es: "Cerrar aviso", en: "Close notice", ca: "Tanca l'avís", gl: "Pechar aviso" }[locale]} />
         <div className="container header__inner">
           <Link href={home} className="header__logo" aria-label="Sonia Beauty Studio">
             <Logo />

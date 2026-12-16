@@ -28,6 +28,8 @@ const data = require(path.join(tmp, "data.js"));
 const { dict } = require(path.join(tmp, "i18n.js"));
 const { assistantTopics, fillAnswer } = require(path.join(tmp, "assistant.js"));
 const { locales } = data;
+// Las respuestas con {hours} llevan el horario por defecto (la vista previa no lee la hoja de Sonia)
+for (const l of locales) for (const f of dict[l].faq.items) f.a = data.fillHours(f.a, data.defaultHours, l);
 const rel = (p) => p.replace(/^\//, "");
 const payload = {
   site: data.site,

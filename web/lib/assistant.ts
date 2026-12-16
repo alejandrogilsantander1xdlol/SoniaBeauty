@@ -1,4 +1,4 @@
-import { euro, services, type Locale } from "./data";
+import { euro, defaultContent, fillHours, type Locale, type SiteContent } from "./data";
 
 // Preguntas y respuestas del asistente, por tema (dudas generales + cada servicio).
 // Respuestas prudentes: lo que depende de cada caso se deriva a WhatsApp con Sonia.
@@ -14,7 +14,7 @@ const es: Topic[] = [
     id: "general", label: "Dudas generales",
     qa: [
       { q: "¿Cómo reservo?", a: "Pulsa «Reservar cita», elige el servicio, el día y la hora, y recibirás la confirmación al momento. Puedes reservar hasta 1 hora antes si queda hueco." },
-      { q: "¿Qué horario tenéis?", a: "De lunes a sábado de 10:00 a 20:00, sin cerrar a mediodía. Domingos y festivos, cerrado." },
+      { q: "¿Qué horario tenéis?", a: "{hours}" },
       { q: "¿Dónde estáis?", a: "En Plaza Mayor, 3, Mondéjar (Guadalajara). En «Visítanos» tienes el botón «Cómo llegar». Si necesitas saber dónde aparcar, pregúntale a Sonia por WhatsApp." },
       { q: "¿Cómo puedo pagar?", a: "En el estudio, en efectivo, con tarjeta o por Bizum. No se cobra nada por adelantado." },
       { q: "¿Cuánto cuesta?", a: "Tienes todos los precios en la carta de «Servicios», con IVA incluido. Por ejemplo: manicura semipermanente {p:mani-semi}, pedicura completa desde {p:pedi-comp-trad} y cejas con hilo {p:dep-cejas}. Toca una categoría para verla entera." },
@@ -114,7 +114,7 @@ const en: Topic[] = [
     id: "general", label: "General questions",
     qa: [
       { q: "How do I book?", a: "Tap “Book now”, choose the service, day and time, and you'll get an instant confirmation. You can book up to 1 hour ahead if there's a free slot." },
-      { q: "What are your opening hours?", a: "Monday to Saturday, 10:00 to 20:00, open through lunchtime. Closed on Sundays and public holidays." },
+      { q: "What are your opening hours?", a: "{hours}" },
       { q: "Where are you?", a: "Plaza Mayor, 3, Mondéjar (Guadalajara). In “Visit us” there's a “Get directions” button. For parking tips, ask Sonia on WhatsApp." },
       { q: "How can I pay?", a: "At the studio, by cash, card or Bizum. Nothing is charged in advance." },
       { q: "How much does it cost?", a: "All prices are in the «Services» menu, VAT included. For example: gel polish manicure {p:mani-semi}, full pedicure from {p:pedi-comp-trad} and eyebrow threading {p:dep-cejas}. Tap a category to see it all." },
@@ -214,7 +214,7 @@ const ca: Topic[] = [
     id: "general", label: "Dubtes generals",
     qa: [
       { q: "Com reservo?", a: "Prem «Reservar cita», tria el servei, el dia i l'hora, i rebràs la confirmació al moment. Pots reservar fins a 1 hora abans si hi ha una hora lliure." },
-      { q: "Quin horari teniu?", a: "De dilluns a dissabte de 10:00 a 20:00, sense tancar al migdia. Diumenges i festius, tancat." },
+      { q: "Quin horari teniu?", a: "{hours}" },
       { q: "On sou?", a: "A la Plaza Mayor, 3, Mondéjar (Guadalajara). A «Visita'ns» tens el botó «Com arribar-hi». Si vols saber on aparcar, pregunta-ho a la Sonia per WhatsApp." },
       { q: "Com puc pagar?", a: "A l'estudi, en efectiu, amb targeta o per Bizum. No es cobra res per avançat." },
       { q: "Quant costa?", a: "Tens tots els preus a la carta de «Serveis», amb l'IVA inclòs. Per exemple: manicura semipermanent {p:mani-semi}, pedicura completa des de {p:pedi-comp-trad} i celles amb fil {p:dep-cejas}. Toca una categoria per veure-la sencera." },
@@ -314,7 +314,7 @@ const gl: Topic[] = [
     id: "general", label: "Dúbidas xerais",
     qa: [
       { q: "Como reservo?", a: "Preme «Reservar cita», escolle o servizo, o día e a hora, e recibirás a confirmación ao momento. Podes reservar ata 1 hora antes se queda unha hora libre." },
-      { q: "Que horario tedes?", a: "De luns a sábado de 10:00 a 20:00, sen pechar ao mediodía. Domingos e festivos, pechado." },
+      { q: "Que horario tedes?", a: "{hours}" },
       { q: "Onde estades?", a: "Na Plaza Mayor, 3, Mondéjar (Guadalajara). En «Visítanos» tes o botón «Como chegar». Se queres saber onde aparcar, pregúntalle a Sonia por WhatsApp." },
       { q: "Como podo pagar?", a: "No estudio, en efectivo, con tarxeta ou por Bizum. Non se cobra nada por adiantado." },
       { q: "Canto custa?", a: "Tes todos os prezos na carta de «Servizos», co IVE incluído. Por exemplo: manicura semipermanente {p:mani-semi}, pedicura completa desde {p:pedi-comp-trad} e cellas con fío {p:dep-cejas}. Toca unha categoría para vela enteira." },
@@ -411,10 +411,11 @@ const gl: Topic[] = [
 
 export const assistantTopics: Record<Locale, Topic[]> = { es, en, ca, gl };
 
-// Sustituye {p:id} y {m:id} por el precio y la duración reales del servicio.
-export const fillAnswer = (text: string, locale: Locale) =>
-  text.replace(/\{([pm]):([\w-]+)\}/g, (_, kind: string, id: string) => {
-    const s = services.find((x) => x.id === id);
+// Sustituye {p:id} y {m:id} por el precio y la duración reales del servicio, y {hours} por el horario.
+// Usa lo que Sonia tenga en su hoja (content); si un servicio no está, el de la web.
+export const fillAnswer = (text: string, locale: Locale, content: SiteContent = defaultContent) =>
+  fillHours(text, content.hours, locale).replace(/\{([pm]):([\w-]+)\}/g, (_, kind: string, id: string) => {
+    const s = content.services.find((x) => x.id === id) || defaultContent.services.find((x) => x.id === id);
     if (!s) return "";
     return kind === "p" ? euro(s.price, locale) : String(s.minutes);
   });

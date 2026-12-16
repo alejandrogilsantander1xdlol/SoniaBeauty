@@ -1,3 +1,4 @@
+import { SiteContentProvider } from "@/components/SiteContent";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
@@ -65,10 +66,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             </linearGradient>
           </defs>
         </svg>
-        <Header locale={locale} />
-        <main>{children}</main>
-        <Footer locale={locale} />
-        <Assistant locale={locale} />
+        <SiteContentProvider>
+          <Header locale={locale} />
+          <main>{children}</main>
+          <Footer locale={locale} />
+          <Assistant locale={locale} />
+        </SiteContentProvider>
         <LinkBehavior />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(locale)) }} />
       </body>

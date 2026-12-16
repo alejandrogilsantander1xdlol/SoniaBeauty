@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { categories, services, site, euro, dateLabel, type Locale } from "@/lib/data";
+import { categories, site, euro, dateLabel, isClosedDate, type Locale } from "@/lib/data";
+import { useSiteContent } from "./SiteContent";
 import { t } from "@/lib/i18n";
 import { IconCheck } from "./Icons";
 
@@ -19,6 +20,9 @@ type Busy = Record<string, [number, number][]>; // día "aaaa-mm-dd" → tramos 
 
 export default function Booking({ locale }: { locale: Locale }) {
   const d = t(locale).booking;
+  // Servicios, horario y días cerrados: los de la hoja de Sonia (o los de la web mientras llegan)
+  const { services, hours, closed } = useSiteContent();
+  const cats = categories.filter((c) => services.some((s) => s.cat === c.id));
   const [step, setStep] = useState(0);
   const [selIds, setSelIds] = useState<string[]>([]);
   // Categorías desplegadas en el paso 1 (se guardan para no cerrarlas al marcar servicios)
@@ -55,11 +59,11 @@ export default function Booking({ locale }: { locale: Locale }) {
     for (let i = 0; i < site.booking.daysAhead; i++) {
       const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
       const key = ymd(dt);
-      if (!site.hours.days.includes(dt.getDay())) continue; // domingo: no se muestra
-      out.push({ date: dt, key, open: !site.booking.closedDates.includes(key) });
+      if (!hours[dt.getDay()]) continue; // día que no abre (domingo): no se muestra
+      out.push({ date: dt, key, open: !isClosedDate(key, closed) });
     }
     return out;
-  }, [now]);
+  }, [now, hours, closed]);
 
   // Horas ocupadas del calendario de Sonia para los próximos días
   const loadBusy = async () => {
@@ -82,7 +86,9 @@ export default function Booking({ locale }: { locale: Locale }) {
   const step_ = site.booking.slotStepMinutes;
   const slots = useMemo(() => {
     if (!totalMin || !day || !now || load !== "ok") return [];
-    const open = toMin(site.hours.open), close = toMin(site.hours.close);
+    const h = hours[days.find((x) => x.key === day)?.date.getDay() ?? -1];
+    if (!h) return [];
+    const open = toMin(h.open), close = toMin(h.close);
     const isToday = day === ymd(now);
     const earliest = now.getHours() * 60 + now.getMinutes() + site.booking.minAdvanceMinutes;
     const need = totalMin + site.booking.bufferMinutes;
@@ -93,7 +99,7 @@ export default function Booking({ locale }: { locale: Locale }) {
       out.push({ m, ok });
     }
     return out;
-  }, [totalMin, day, now, step_, busy, load]);
+  }, [totalMin, day, now, step_, busy, load, hours, days]);
   const anyFree = slots.some((x) => x.ok);
 
   useEffect(() => {
@@ -157,7 +163,7 @@ export default function Booking({ locale }: { locale: Locale }) {
           <section key="s0" style={{ animation: "fadeUp .5s var(--ease) both" }}>
             <h2>{d.chooseService}</h2>
             <p className="svc-hint">{d.pickHint}</p>
-            {categories.map((c) => (
+            {cats.map((c) => (
               <details key={c.id} className="svc-group" open={openCats.includes(c.id)}
                 onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setOpenCats((v) => (o ? (v.includes(c.id) ? v : [...v, c.id]) : v.filter((x) => x !== c.id))); }}>
                 <summary><img src={c.image} alt="" />{c.name[locale]}</summary>

@@ -34,7 +34,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-[id] { scroll-margin-top: 84px; }
+[id] { scroll-margin-top: calc(84px + var(--notice-h, 0px)); }
 body {
   margin: 0;
   background: var(--ivory);
@@ -168,7 +168,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* ---------- Hero ---------- */
-.hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 120px 0 72px; overflow: hidden; }
+.hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: calc(120px + var(--notice-h, 0px)) 0 72px; overflow: hidden; }
 .hero::before { /* manchas tipo acuarela del flyer */
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
@@ -198,7 +198,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hero__badge span { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); line-height: 1.35; }
 .scroll-cue { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); width: 1px; height: 54px; background: linear-gradient(var(--golden), transparent); }
 @media (max-width: 900px) {
-  .hero { padding-top: 104px; min-height: auto; }
+  .hero { padding-top: calc(104px + var(--notice-h, 0px)); min-height: auto; }
   .hero__grid { grid-template-columns: 1fr; }
   .hero__visual { max-width: 420px; margin: 8px auto 0; width: 88%; }
   .hero__badge { left: -16px; }
@@ -410,7 +410,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 560px) { .assistant-fab__label { display: none; } .assistant-fab { padding: 8px; } }
 
 /* ---------- Reserva ---------- */
-.booking { padding: 120px 0 80px; min-height: 100vh; min-height: 100svh; }
+.booking { padding: calc(120px + var(--notice-h, 0px)) 0 80px; min-height: 100vh; min-height: 100svh; }
 .booking__card { position: relative; background: var(--white); border-radius: 24px; box-shadow: 0 40px 80px -50px rgba(54, 36, 18, .45); overflow: hidden; overflow: clip; display: grid; grid-template-columns: 1fr 320px; }
 .booking__main { padding: clamp(24px, 4vw, 48px); min-width: 0; }
 .booking__back { display: flex; width: fit-content; align-items: center; gap: 6px; margin-bottom: 18px; font-size: 12.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--golden); font-weight: 400; }
@@ -510,7 +510,7 @@ body:has(.svc-bar) .assistant-fab { bottom: 100px; }
 }
 
 /* ---------- Páginas legales ---------- */
-.legal { padding: 140px 0 90px; }
+.legal { padding: calc(140px + var(--notice-h, 0px)) 0 90px; }
 .legal__body { max-width: 760px; }
 .legal__body h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(38px, 5vw, 56px); margin: 18px 0 24px; line-height: 1.1; }
 .legal__body h2 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 34px 0 8px; }
@@ -521,3 +521,11 @@ body:has(.svc-bar) .assistant-fab { bottom: 100px; }
 .splash__logo { width: min(320px, 80vw); color: var(--espresso); margin: 0 auto 24px; animation: logoIn 1.2s var(--ease) both; }
 .splash__logo svg { width: 100%; height: auto; }
 .splash__links { display: flex; gap: 12px; justify-content: center; }
+
+/* ---------- Aviso de portada (lo escribe Sonia en su hoja) ---------- */
+.notice { position: relative; margin: -18px 0 14px; padding: 9px 48px; background: var(--espresso); color: var(--champagne); text-align: center; font-size: 14px; line-height: 1.45; transition: margin .4s var(--ease); }
+.header.is-scrolled .notice { margin: -10px 0 8px; }
+.notice p { margin: 0; overflow-wrap: anywhere; }
+.notice__close { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.notice__close:hover, .notice__close:focus-visible { background: rgba(255, 255, 255, .12); }
+@media (max-width: 480px) { .notice { font-size: 13px; padding: 8px 44px 8px 14px; } }
