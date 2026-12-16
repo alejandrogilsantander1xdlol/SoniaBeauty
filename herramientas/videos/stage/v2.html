@@ -31,8 +31,8 @@ function calApp(vp, events) {
   const evY = (h0, h1) => 160 + ((h0 + h1) / 2 - 10) * 48;
   return { root, ev, grid, evY };
 }
-const ANA = ['ana', 11, 13, 'Ana García · Manicura semipermanente + Pedicura completa tradicional', '11:00 – 13:00'];
-const BASE_EVS = [['laura', 10, 10.5, 'Laura M. · Diseño de cejas', '', 'green'], ['marta', 17, 18, 'Marta R. · Pedicura completa tradicional', '17:00 – 18:00']];
+const ANA = ['ana', 11, 13, 'Ana García · Manicura semipermanente + Pedicura completa tradicional', '11:00 – 13:00', 'purple'];
+const BASE_EVS = [['laura', 10, 10.5, 'Laura M. · Diseño de cejas', ''], ['marta', 17, 18, 'Marta R. · Pedicura completa tradicional', '17:00 – 18:00']];
 
 // ---------- Réplica: Gmail ----------
 function gmailApp(vp, avatar, rows) {
@@ -146,7 +146,9 @@ scene(ST[2], EN[2], (el, s) => {
   const tA = R(2, /aparece/), tS = R(2, /sola/), tN = R(2, /nada/);
   cue(s.start + tS, 'chime', 0.6);
   const pill = card(el, '✓ Tú no haces nada', 'pill pill--foil', 540, 1560, { center: true });
-  return (lt) => { tt(lt); fade(C.root, lt, tA - 0.4, 0.4); pop(C.ev.ana, lt, tS); ph.render(lt, (u) => enterPose(u, { ry: -12 })); pill(lt, tN - 0.2); };
+  const tCo = R(2, /compañera/);
+  const two = card(el, '<span class="k">Dos calendarios</span><span class="dot" style="background:#039be5"></span>El tuyo &nbsp; <span class="dot" style="background:#8e24aa"></span>El de tu compañera', 'card', 540, 1370, { center: true });
+  return (lt) => { tt(lt); fade(C.root, lt, tA - 0.4, 0.4); pop(C.ev.ana, lt, tS); ph.render(lt, (u) => enterPose(u, { ry: -12 })); two(lt, tCo - 0.3); pill(lt, tN - 0.2); };
 });
 
 // ===== 3 · Toca la cita =====
@@ -154,11 +156,12 @@ scene(ST[3], EN[3], (el, s) => {
   const tt = title(el, { label: 'Google Calendar', text: 'Toca la cita\ny *lo ves todo*' });
   const ph = phone(el, { t0: s.start });
   const C = calApp(ph.vp, [...BASE_EVS, ANA]); C.root.style.opacity = 1;
-  const sh = $('div', 'gc-sheet', C.root, `<div class="x">✕</div><div class="tt"><div class="sq"></div><div>Ana García · Manicura semipermanente + Pedicura completa tradicional</div></div>
+  const sh = $('div', 'gc-sheet', C.root, `<div class="x">✕</div><div class="tt"><div class="sq" style="background:#8e24aa"></div><div>Ana García · Manicura semipermanente + Pedicura completa tradicional</div></div>
     <div class="when">Jueves, 17 de diciembre · 11:00 – 13:00</div>
     <div class="row"><i>⌖</i><span>Sonia Beauty Studio, Plaza Mayor 3, Mondéjar</span></div>
-    <div class="row"><i>☺</i><span>ana@correo.es · invitada</span></div>`);
-  const L = ['Reserva hecha desde la web.', 'Fecha y hora: jueves 17/12/2026, de 11:00 a 13:00 (hora de España)', 'Clienta: Ana García', 'Teléfono: 600 123 456', 'Correo: ana@correo.es', 'Servicios:', '• Manicura semipermanente (60 min, 19 €)', '• Pedicura completa tradicional (60 min, 24 €)', 'Duración total: 120 min', 'Total a pagar en el estudio: 43 €', 'Notas de la clienta: Primera vez, uñas cortas.'];
+    <div class="row"><i>☺</i><span>ana@correo.es · invitada</span></div>
+    <div class="row"><i>▦</i><span>Compañera · Sonia Beauty Studio</span></div>`);
+  const L = ['Reserva hecha desde la web.', 'Fecha y hora: jueves 17/12/2026, de 11:00 a 13:00 (hora de España)', 'Clienta: Ana García', 'Teléfono: 600 123 456', 'Correo: ana@correo.es', 'Servicios:', '• 11:00 Manicura semipermanente (60 min, 19 €)', '• 12:00 Pedicura completa tradicional (60 min, 24 €)', 'Duración total: 120 min', 'Total a pagar en el estudio: 43 €', 'Notas de la clienta: Primera vez, uñas cortas.'];
   const desc = $('div', 'gc-desc', sh); const ln = L.map((t) => $('div', null, desc, t));
   ph.tap(0.55, 220, C.evY(11, 13));
   const tN = R(3, /nombre/), tT = R(3, /teléfono/), tSv = R(3, /servicios/), tP = R(3, /precio/), tNo = R(3, /notas/), tH = R(3, /hora/), tEnd = SEG(K[3]).dur + 0.6;
@@ -173,17 +176,37 @@ scene(ST[3], EN[3], (el, s) => {
   };
 });
 
-// ===== 4 · Capítulo 2 =====
-chapter(4, '02', 'Tus\n*avisos*');
+// ===== 4 · Dos agendas =====
+scene(ST[4], EN[4], (el, s) => {
+  const tt = title(el, { label: 'Tú y tu compañera', text: 'Dos *agendas*' });
+  const ph = phone(el, { t0: s.start });
+  const C = calApp(ph.vp, [['laura', 10, 10.5, 'Laura M. · Diseño de cejas', ''], ['lucia', 14, 15, 'Lucía · Manicura semipermanente', '14:00 – 15:00', 'purple'], ['carmen', 14, 15, 'Carmen · Higiene facial', '14:00 – 15:00'], ['marta', 17, 18, 'Marta R. · Pedicura completa tradicional', '17:00 – 18:00', 'purple']]);
+  C.root.style.opacity = 1;
+  for (const [id, side] of [['lucia', 0], ['carmen', 1]]) { const e = C.ev[id]; e.style.right = 'auto'; e.style.width = 'calc((100% - 78px) / 2)'; e.style.left = side ? 'calc(68px + (100% - 78px) / 2)' : '64px'; }
+  const tMa = R(4, /manos/), tPi = R(4, /pies/), tDe = R(4, /demás/), tOc = R(4, /ocupa/);
+  const rows = [[tMa, '<b>Manos</b> → tu compañera', 1360], [tPi, '<b>Pies</b> → la que esté libre', 1475], [tDe, '<b>Lo demás</b> → tú', 1590]]
+    .map(([t, h, y]) => { cue(s.start + t, 'pop', 0.5); return [card(el, h, 'pill pill--dark', 540, y, { center: true }), t]; });
+  const same = card(el, '<span class="k">Misma hora</span><span class="big">Sin chocar</span>', 'card card--dark', 540, 1480, { center: true });
+  cue(s.start + tOc, 'chime', 0.6);
+  return (lt) => {
+    tt(lt); pop(C.ev.lucia, lt, 0.5); pop(C.ev.carmen, lt, 0.9);
+    rows.forEach(([f, t]) => f(lt, t, tOc - 0.4));
+    const z = zoomTo(lt, tOc - 0.2, 99, 1.05, -50);
+    ph.render(lt, (u) => mixPose(u, { ry: 12 }, z)); same(lt, tOc);
+  };
+});
 
-// ===== 5 · Correo a Sonia =====
-scene(ST[5], EN[5], (el, s) => {
+// ===== 5 · Capítulo 2 =====
+chapter(5, '02', 'Tus\n*avisos*');
+
+// ===== 6 · Correo a Sonia =====
+scene(ST[6], EN[6], (el, s) => {
   const tt = title(el, { label: 'Gmail', text: 'Te llega\nun *correo*' });
   const ph = phone(el, { t0: s.start });
   const G = gmailApp(ph.vp, 'S', OLD_MAIL); G.root.style.opacity = 1;
   const nw = G.mk(['Sonia Beauty Studio', 'Nueva reserva: Ana García · jueves 17/12/2026, de 11:00 a 13:00 (hora de España)', 'Nueva reserva desde la web. Clienta: Ana García. Teléfono: 600 123 456…', '12:04', '#8a724c', true]);
   const nt = $('div', 'notif', G.root, '<div class="ic">M</div><div><div class="ap">Gmail · ahora</div><b>Sonia Beauty Studio</b><br>Nueva reserva: Ana García · jueves 17/12/2026, de 11:00 a 13:00 (hora de España)</div>');
-  const tC = R(5, /correo/), tN = R(5, /nueva/), tM = R(5, /momento/);
+  const tC = R(6, /correo/), tN = R(6, /nueva/), tM = R(6, /momento/);
   cue(s.start + tC, 'notif', 0.8);
   const c = card(el, '<span class="k">Asunto</span><span class="big">Nueva reserva</span>', 'card card--dark', 540, 1450, { center: true });
   return (lt) => {
@@ -196,8 +219,8 @@ scene(ST[5], EN[5], (el, s) => {
   };
 });
 
-// ===== 6 · Lo que recibe la clienta =====
-scene(ST[6], EN[6], (el, s) => {
+// ===== 7 · Lo que recibe la clienta =====
+scene(ST[7], EN[7], (el, s) => {
   const tt = title(el, { label: 'Tu clienta recibe', text: 'Invitación y\n*recordatorios*' });
   const ph = phone(el, { t0: s.start });
   const G = gmailApp(ph.vp, 'A', []); G.root.style.opacity = 1;
@@ -206,7 +229,7 @@ scene(ST[6], EN[6], (el, s) => {
     ['Sonia Beauty Studio', 'Recordatorio: tu cita en Sonia Beauty Studio mañana a las 11:00', 'Hola Ana: Te recordamos tu cita en Sonia Beauty Studio…', '16 dic', '#8a724c', true],
     ['Sonia Beauty Studio', 'Recordatorio: tu cita en Sonia Beauty Studio hoy a las 11:00', 'Hola Ana: Te recordamos tu cita… ¡Te esperamos!', '8:00', '#8a724c', true],
   ].map(G.mk);
-  const tI = R(6, /invitación/), tD = R(6, /día/), tT = R(6, /tres/), tW = R(6, /whatsapp/);
+  const tI = R(7, /invitación/), tD = R(7, /día/), tT = R(7, /tres/), tW = R(7, /whatsapp/);
   [tI, tD, tT].forEach((t) => cue(s.start + t, 'notif', 0.5));
   const c1 = card(el, '1 día antes', 'pill pill--foil', 70, 1480, { rot: -3 }), c2 = card(el, '3 horas antes', 'pill pill--foil', 600, 1480, { rot: 3 });
   const wa = card(el, 'Y tú, por WhatsApp, como siempre', 'pill pill--wa', 540, 1590, { center: true });
@@ -224,37 +247,41 @@ scene(ST[6], EN[6], (el, s) => {
   };
 });
 
-// ===== 7 · Capítulo 3 =====
-chapter(7, '03', 'Organiza\ntu *agenda*');
+// ===== 8 · Capítulo 3 =====
+chapter(8, '03', 'Organiza\ntu *agenda*');
 
-// ===== 8 · Bloquear horas =====
-scene(ST[8], EN[8], (el, s) => {
+// ===== 9 · Bloquear horas =====
+scene(ST[9], EN[9], (el, s) => {
   const tt = title(el, { label: 'Google Calendar', text: 'Bloquea\ntus *horas*' });
   const ph = phone(el, { t0: s.start });
   ph.img('s2_busy');
   const C = calApp(ph.vp, [BASE_EVS[0], ANA, ['medico', 16, 18, 'Médico', '16:00 – 18:00', 'grey']]); C.root.style.opacity = 1;
-  const tE = R(8, /evento/), tV = R(8, /vacaciones/), tWeb = R(8, /web/);
+  const tE = R(9, /evento/), tV = R(9, /vacaciones/), tWeb = R(9, /web/);
   ph.tap(tE - 0.3, 340, 600);
   cue(s.start + tE + 0.2, 'pop', 0.6);
   const vac = card(el, '<span class="k">¿Vacaciones?</span>Evento de <b>todo el día</b>', 'card', 560, 1330, { rot: 3 });
   ph.seq = [[0, 's2_busy']];
   ph.hl(tWeb + 0.5, 99, { x: 195, y: 357, w: 352, h: 112 });
-  const nope = card(el, 'La web ya no ofrece esas horas', 'pill pill--dark', 540, 1590, { center: true });
+  const nope = card(el, 'La web ya no ofrece tus servicios', 'pill pill--dark', 540, 1590, { center: true });
+  const tCo = R(9, /compañera/), tPa = R(9, /panel/);
+  const comp = card(el, '<span class="k">¿Es tu compañera?</span>En <b>su</b> calendario', 'card', 560, 1330, { rot: -3 });
+  const pan = card(el, '<span class="k">¿Cierra el estudio?</span>En tu <b>panel</b> · Días cerrados', 'card card--dark', 540, 1560, { center: true });
+  cue(s.start + tCo, 'pop', 0.5); cue(s.start + tPa, 'pop', 0.5);
   return (lt) => {
     tt(lt); pop(C.ev.medico, lt, tE + 0.2);
     C.root.style.opacity = 1 - E.inOut(P(lt, tWeb, tWeb + 0.4));
-    ph.render(lt, (u) => enterPose(u, { ry: -12 })); vac(lt, tV - 0.2, tWeb); nope(lt, tWeb + 0.6);
+    ph.render(lt, (u) => enterPose(u, { ry: -12 })); vac(lt, tV - 0.2, tWeb); nope(lt, tWeb + 0.6, tPa - 0.3); comp(lt, tCo); pan(lt, tPa);
   };
 });
 
-// ===== 9 · Cancelar o mover =====
-scene(ST[9], EN[9], (el, s) => {
+// ===== 10 · Cancelar o mover =====
+scene(ST[10], EN[10], (el, s) => {
   const tt = title(el, { label: 'Google Calendar', text: 'Cancela\no *mueve*' });
   const ph = phone(el, { t0: s.start });
   const C = calApp(ph.vp, [...BASE_EVS, ANA]); C.root.style.opacity = 1;
   const trash = $('div', null, C.root, '🗑'); Object.assign(trash.style, { position: 'absolute', left: '300px', top: '214px', width: '52px', height: '52px', borderRadius: '50%', background: '#fff', boxShadow: '0 2px 10px rgba(0,0,0,.3)', display: 'grid', placeItems: 'center', fontSize: '24px', zIndex: 25 });
   const snack = $('div', 'snack', C.root, 'Evento eliminado');
-  const tC = R(9, /cancelar/), tB = R(9, /bórrala/), tCa = R(9, /cambiarla/), tM = R(9, /muévela/), tAv = R(9, /avisa/);
+  const tC = R(10, /cancelar/), tB = R(10, /bórrala/), tCa = R(10, /cambiarla/), tM = R(10, /muévela/), tAv = R(10, /avisa/);
   ph.tap(tC + 0.1, 220, C.evY(11, 13));
   ph.tap(tB + 0.1, 326, 240);
   const drag = $('div', 'tap', ph.vp); drag.style.zIndex = 60;
@@ -277,27 +304,27 @@ scene(ST[9], EN[9], (el, s) => {
   };
 });
 
-// ===== 10 · Capítulo 4 =====
-chapter(10, '04', 'Tu\n*panel*');
+// ===== 11 · Capítulo 4 =====
+chapter(11, '04', 'Tu\n*panel*');
 
-// ===== 11 · Qué es el panel =====
-scene(ST[11], EN[11], (el, s) => {
+// ===== 12 · Qué es el panel =====
+scene(ST[12], EN[12], (el, s) => {
   const tt = title(el, { label: 'Tu panel', text: 'Una hoja\nde *Google*' });
   const ph = phone(el, { t0: s.start });
   const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1; S.show('Servicios');
-  const tD = R(11, /drive/), tH = R(11, /hojas/);
+  const tD = R(12, /drive/), tH = R(12, /hojas/);
   const c1 = card(el, '📁 Google Drive', 'pill pill--dark', 60, 1350, { rot: -4 }), c2 = card(el, '📊 Hojas de cálculo', 'pill pill--dark', 560, 1470, { rot: 4 });
   cue(s.start + tD, 'pop', 0.5); cue(s.start + tH, 'pop', 0.5);
   return (lt) => { tt(lt); ph.render(lt, (u) => sheetPose(u)); c1(lt, tD); c2(lt, tH); };
 });
 
-// ===== 12 · Cambiar un precio =====
-scene(ST[12], EN[12], (el, s) => {
+// ===== 13 · Cambiar un precio =====
+scene(ST[13], EN[13], (el, s) => {
   const tt = title(el, { label: 'Pestaña Servicios', text: 'Cambia\nun *precio*' });
   const ph = phone(el, { t0: s.start });
   const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1; S.show('Servicios');
   const T = S.tabs.Servicios, cell = T.cell(3, 2), b = T.box(3, 2);
-  const tP = R(12, /precio/), tE = R(12, /escribes/), tL = R(12, /listo/);
+  const tP = R(13, /precio/), tE = R(13, /escribes/), tL = R(13, /listo/);
   ph.tap(tP, b.x, b.y);
   cue(s.start + tE, 'type', 0.6); cue(s.start + tL, 'chime', 0.6);
   const c = card(el, '19 € &nbsp;→&nbsp; <span class="big">21 €</span>', 'card card--dark', 540, 1470, { center: true });
@@ -314,15 +341,15 @@ scene(ST[12], EN[12], (el, s) => {
   };
 });
 
-// ===== 13 · Ocultar un servicio =====
-scene(ST[13], EN[13], (el, s) => {
+// ===== 14 · Ocultar un servicio =====
+scene(ST[14], EN[14], (el, s) => {
   const tt = title(el, { label: 'Pestaña Servicios', text: 'Oculta\nun *servicio*' });
   const ph = phone(el, { t0: s.start });
   const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1; S.show('Servicios');
   const T = S.tabs.Servicios; T.cell(3, 2).innerHTML = '21,00 €';
   const cell = T.cell(4, 4), b = T.box(4, 4);
   const dd = $('div', 'gs-dd', T.grid, '<div>Sí</div><div style="background:#e8f0fe">No</div>'); Object.assign(dd.style, { left: (b.x - 100) + 'px', top: (b.y - 130 + 16) + 'px' });
-  const tS = R(13, /haces/), tNo = R(13, /^no$/, 1), tB = R(13, /borres/);
+  const tS = R(14, /haces/), tNo = R(14, /^no$/, 1), tB = R(14, /borres/);
   ph.tap(tS, b.x, b.y); ph.tap(tNo + 0.1, b.x - 40, b.y + 73);
   const warn = card(el, '<span style="color:#ff8a80;font-weight:700">✕</span>&nbsp; No borres la fila', 'pill pill--dark', 540, 1580, { center: true });
   const yes = card(el, '<span class="k">¿Se ve en la web?</span><span class="big">No</span> = oculto', 'card', 600, 1330, { rot: 3 });
@@ -339,15 +366,15 @@ scene(ST[13], EN[13], (el, s) => {
   };
 });
 
-// ===== 14 · Añadir un servicio =====
-scene(ST[14], EN[14], (el, s) => {
+// ===== 15 · Añadir un servicio =====
+scene(ST[15], EN[15], (el, s) => {
   const tt = title(el, { label: 'Pestaña Servicios', text: 'Añade\nun *servicio*' });
   const ph = phone(el, { t0: s.start });
   const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1; S.show('Servicios');
   const T = S.tabs.Servicios; T.cell(3, 2).innerHTML = '21,00 €'; T.cell(4, 4).innerHTML = fmt('No'); [0, 1, 2, 3].forEach((c) => (T.cell(4, c).style.color = '#b0b0b0'));
   const r = SVC_ROWS.length + 2;
   const vals = ['Pedicura', 'Pedicura con parafina', '28', '60', 'Sí'];
-  const tA = R(14, /añadir/), tF = R(14, /fila/), tTr = R(14, /traducciones/), tC = R(14, /código/);
+  const tA = R(15, /añadir/), tF = R(15, /fila/), tTr = R(15, /traducciones/), tC = R(15, /código/);
   const span = tTr - 0.4 - (tA + 0.6), step = span / 5;
   const tv = vals.map((_, i) => tA + 0.6 + i * step);
   ph.tap(tA + 0.3, T.box(r, 0).x, T.box(r, 0).y);
@@ -380,13 +407,13 @@ scene(ST[14], EN[14], (el, s) => {
   };
 });
 
-// ===== 15 · Horario =====
-scene(ST[15], EN[15], (el, s) => {
+// ===== 16 · Horario =====
+scene(ST[16], EN[16], (el, s) => {
   const tt = title(el, { label: 'Pestaña Horario', text: 'Tu\n*horario*' });
   const ph = phone(el, { t0: s.start });
   const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1;
   const tb = S.tabBox('Horario'); ph.tap(0.45, tb.x, tb.y);
-  const T = S.tabs.Horario, tA = R(15, /abres/), tCi = R(15, /cierras/);
+  const T = S.tabs.Horario, tA = R(16, /abres/), tCi = R(16, /cierras/);
   const c = card(el, 'Abre <b>10:00</b> · Cierra <b>20:00</b>', 'card card--dark', 540, 1480, { center: true });
   return (lt) => {
     tt(lt); S.show(lt < 0.6 ? 'Servicios' : 'Horario');
@@ -395,13 +422,13 @@ scene(ST[15], EN[15], (el, s) => {
   };
 });
 
-// ===== 16 · Días cerrados =====
-scene(ST[16], EN[16], (el, s) => {
+// ===== 17 · Días cerrados =====
+scene(ST[17], EN[17], (el, s) => {
   const tt = title(el, { label: 'Pestaña Días cerrados', text: 'Festivos y\n*vacaciones*' });
   const ph = phone(el, { t0: s.start });
   const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1;
   const tb = S.tabBox('Días cerrados'); ph.tap(0.4, tb.x, tb.y);
-  const T = S.tabs['Días cerrados'], tF = R(16, /festivos/), tV = R(16, /vacaciones/);
+  const T = S.tabs['Días cerrados'], tF = R(17, /festivos/), tV = R(17, /vacaciones/);
   const v = ['03/08/2027', '16/08/2027', 'Vacaciones'];
   cue(s.start + tV - 0.6, 'type', 0.5);
   return (lt) => {
@@ -413,14 +440,14 @@ scene(ST[16], EN[16], (el, s) => {
   };
 });
 
-// ===== 17 · Aviso =====
-scene(ST[17], EN[17], (el, s) => {
+// ===== 18 · Aviso =====
+scene(ST[18], EN[18], (el, s) => {
   const tt = title(el, { label: 'Pestaña Aviso', text: 'Pon un\n*aviso*' });
   const ph = phone(el, { t0: s.start });
   const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1;
   const tb = S.tabBox('Aviso'); ph.tap(0.4, tb.x, tb.y);
   const T = S.tabs.Aviso, msg = '✨ −20 % en pedicura durante todo enero';
-  const tM = R(17, /mensaje/), tSi = R(17, /^sí$/), tQ = R(17, /quitarlo/);
+  const tM = R(18, /mensaje/), tSi = R(18, /^sí$/), tQ = R(18, /quitarlo/);
   const bB = T.box(2, 1), bA = T.box(2, 0);
   ph.tap(tM - 0.2, bB.x, bB.y); ph.tap(tSi - 0.3, bA.x, bA.y);
   cue(s.start + tM, 'type', 0.6); cue(s.start + tSi, 'pop', 0.6); cue(s.start + tM + 2.6, 'sparkle', 0.4);
@@ -440,28 +467,28 @@ scene(ST[17], EN[17], (el, s) => {
   };
 });
 
-// ===== 18 · Se ve en la web =====
-scene(ST[18], EN[18], (el, s) => {
+// ===== 19 · Se ve en la web =====
+scene(ST[19], EN[19], (el, s) => {
   const tt = title(el, { label: 'En un minuto', text: 'Y ya se ve\n*en tu web*' });
   const ph = phone(el, { t0: s.start });
   ph.img('s2_notice'); ph.seq = [[0, 's2_notice']];
   ph.hl(0.8, 99, { x: 195, y: 17, w: 384, h: 30 }, 3);
-  const tMin = R(18, /minuto/);
+  const tMin = R(19, /minuto/);
   const c = card(el, '⏱ <b>En 1 minuto</b>, en tu web', 'pill pill--foil', 540, 1580, { center: true });
   cue(s.start + 0.8, 'sparkle', 0.5);
   return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: 12 })); c(lt, tMin); };
 });
 
-// ===== 19 · Resumen (claro) =====
-scene(ST[19], EN[19], (el, s) => {
+// ===== 20 · Resumen (claro) =====
+scene(ST[20], EN[20], (el, s) => {
   const logo = $('div', 'logo logo--dark', el); Object.assign(logo.style, { left: '330px', top: '170px', width: '420px', height: '230px' });
   const tt = title(el, { text: 'Recuerda', top: 470, size: 120, delay: 0.1 });
   const items = [['📅', 'Las citas', 'en tu calendario', /citas/], ['✉️', 'Los avisos', 'en tu correo', /avisos/], ['📊', 'Los cambios', 'en tu panel', /cambios/]];
-  const cs = items.map(([ic, a, b, re], i) => { const t = R(19, re); cue(s.start + t, 'pop', 0.6); return [card(el, `<span class="ico" style="background:#f3ead8">${ic}</span><b>${a}</b>, ${b}`, 'card', 540, 720 + i * 190, { center: true }), t]; });
+  const cs = items.map(([ic, a, b, re], i) => { const t = R(20, re); cue(s.start + t, 'pop', 0.6); return [card(el, `<span class="ico" style="background:#f3ead8">${ic}</span><b>${a}</b>, ${b}`, 'card', 540, 720 + i * 190, { center: true }), t]; });
   cs.forEach(([f]) => 0);
   el.querySelectorAll('.card').forEach((c) => { c.style.fontSize = '46px'; c.style.padding = '28px 44px'; });
   const fin = $('div', 'script', el, '¡Así de fácil!'); Object.assign(fin.style, { position: 'absolute', left: 0, right: 0, top: '1340px', textAlign: 'center', fontSize: '150px', color: '#8a724c' });
-  const tF = R(19, /así/);
+  const tF = R(20, /así/);
   cue(s.start + tF, 'sparkle', 0.7);
   return (lt) => {
     const a = E.out(P(lt, 0.1, 0.8)); logo.style.opacity = a; logo.style.transform = `scale(${0.85 + 0.15 * a})`;
@@ -472,7 +499,7 @@ scene(ST[19], EN[19], (el, s) => {
 
 // Barra de progreso de los 4 pasos
 const prog = $('div', 'progress'); const bars = [1, 2, 3, 4].map(() => { const i = $('i', null, prog); return $('b', null, i); });
-const CH = [ST[1], ST[4], ST[7], ST[10], ST[19]];
+const CH = [ST[1], ST[5], ST[8], ST[11], ST[20]];
 HOOKS.push((t) => {
   const on = t >= CH[0] && t < CH[4];
   prog.style.opacity = on ? E.out(P(t, CH[0], CH[0] + 0.5)) * (1 - P(t, CH[4] - 0.4, CH[4])) : 0;

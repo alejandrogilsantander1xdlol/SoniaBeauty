@@ -82,8 +82,10 @@ scene(ST[4], EN[4], (el, s) => {
   ph.tap(tD + 0.2, M.tap_day.x, M.tap_day.y);
   ph.tap(tH + 0.35, M.tap_slot.x, M.tap_slot.y);
   const c = card(el, '<span class="k">Tu cita</span>jueves 17 dic · <b>11:00 – 13:00</b>', 'card', 540, 1480, { center: true });
-  cue(s.start + tH + 0.6, 'pop', 0.5);
-  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: 12 })); c(lt, tH + 0.6); };
+  const tO = R(4, 'v1_05', /otra/);
+  const c2 = card(el, '<span class="k">Cada profesional, su agenda</span>Aunque otra clienta tenga cita,<br><b>puede haber hueco para ti</b>', 'card card--dark', 540, 1440, { center: true });
+  cue(s.start + tH + 0.6, 'pop', 0.5); cue(s.start + tO, 'chime', 0.5);
+  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: 12 })); c(lt, tH + 0.6, tO - 0.3); c2(lt, tO); };
 });
 
 // 6 · Confirma
