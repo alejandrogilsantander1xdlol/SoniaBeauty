@@ -1,0 +1,114 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Guía rápida de tu web</title>
+<style>
+@font-face { font-family: Jost; font-weight: 400; src: url(F/jost-latin-400-normal.woff2); }
+@font-face { font-family: Jost; font-weight: 500; src: url(F/jost-latin-500-normal.woff2); }
+@font-face { font-family: Jost; font-weight: 600; src: url(F/jost-latin-600-normal.woff2); }
+@font-face { font-family: Cormorant; font-weight: 600; src: url(F/cormorant-garamond-latin-600-normal.woff2); }
+@font-face { font-family: Cormorant; font-weight: 600; font-style: italic; src: url(F/cormorant-garamond-latin-600-italic.woff2); }
+@font-face { font-family: Pinyon; src: url(F/pinyon-script-latin-400-normal.woff2); }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Jost, sans-serif; color: #362412; font-size: 15.5pt; line-height: 1.4; }
+.page { width: 210mm; height: 297mm; padding: 14mm 15mm 12mm; position: relative; background: #fbf7ee; page-break-after: always; overflow: hidden; }
+.page:last-child { page-break-after: auto; }
+.top { display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #c9aa78; padding-bottom: 5mm; margin-bottom: 6mm; }
+.top img { height: 24mm; }
+.top .t { text-align: right; }
+.top .t small { display: block; font: 500 10pt Jost; letter-spacing: .3em; text-transform: uppercase; color: #8a724c; }
+.top .t b { font: 600 26pt/1.1 Cormorant; }
+.top .t b em { color: #8a724c; }
+.hola { font: 30pt Pinyon; color: #8a724c; margin-bottom: 2mm; }
+.links { display: flex; gap: 6mm; margin-bottom: 6mm; }
+.link { flex: 1; display: flex; gap: 4mm; align-items: center; background: #fff; border: 1.5px solid #dcc9a7; border-radius: 5mm; padding: 4mm; }
+.link img { width: 27mm; height: 27mm; flex: none; }
+.link .k { font: 600 10pt Jost; letter-spacing: .2em; text-transform: uppercase; color: #8a724c; }
+.link .n { font: 600 17pt/1.15 Cormorant; margin: 1mm 0; }
+.link .u { font-size: 10pt; color: #6b5843; word-break: break-all; }
+h2 { display: flex; align-items: center; gap: 4mm; font: 600 22pt/1.1 Cormorant; margin: 5mm 0 2.5mm; }
+h2 .n { display: inline-grid; place-items: center; width: 10mm; height: 10mm; border-radius: 50%; background: linear-gradient(120deg,#b99668,#e6cf9f,#b99668); font: 600 14pt Jost; color: #362412; flex: none; }
+h2 em { color: #8a724c; }
+ul { list-style: none; }
+li { position: relative; padding-left: 7mm; margin: 1.6mm 0; }
+li::before { content: ""; position: absolute; left: 1mm; top: 3.2mm; width: 2.6mm; height: 2.6mm; border-radius: 50%; background: #b99668; }
+b { font-weight: 600; }
+.box { border-radius: 5mm; padding: 4.5mm 6mm; margin-top: 4mm; }
+.no { background: #fbe9e4; border: 1.5px solid #e2a597; }
+.no h3 { color: #a2361f; }
+.need { background: #fff; border: 1.5px solid #dcc9a7; }
+h3 { font: 600 16pt/1.2 Jost; margin-bottom: 2mm; }
+.chk li::before { border-radius: 1mm; background: none; border: 1.5px solid #8a724c; width: 3.6mm; height: 3.6mm; top: 2.6mm; left: 0.5mm; }
+.tab { display: inline-block; padding: 0 2.5mm; border-radius: 2mm; background: #e6f4ea; color: #137333; font-weight: 600; }
+.foot { position: absolute; left: 15mm; right: 15mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 10pt; color: #8a724c; border-top: 1px solid #dcc9a7; padding-top: 3mm; }
+.tip { font-size: 13pt; color: #6b5843; margin-top: 1mm; }
+</style></head><body>
+
+<section class="page">
+  <div class="top"><img src="LOGO" alt="Sonia Beauty Studio"><div class="t"><small>Guía rápida</small><b>Tu web, <em>paso a paso</em></b></div></div>
+  <div class="hola">Hola, Sonia</div>
+  <p style="margin-bottom:5mm">Aquí tienes lo esencial para manejar tu web. Guárdala a mano y, si dudas, vuelve a ver el video.</p>
+  <div class="links">
+    <div class="link"><img src="QRWEB"><div><div class="k">Tu web</div><div class="n">Para tus clientas</div><div class="u">sonia-beauty-studio.vercel.app</div></div></div>
+    <div class="link"><img src="QRPANEL"><div><div class="k">Tu panel</div><div class="n">Para cambiar tu web</div><div class="u">En tu Google Drive: «Sonia Beauty Studio · Panel de la web»</div></div></div>
+  </div>
+
+  <h2><span class="n">1</span>Tus <em>reservas</em></h2>
+  <ul>
+    <li>Cuando una clienta reserva, la cita <b>aparece sola en tu Google Calendar</b>. No tienes que hacer nada.</li>
+    <li>Toca la cita y verás el <b>nombre, teléfono, servicios, precio total y notas</b>.</li>
+    <li>La hora es <b>siempre la de España</b>.</li>
+  </ul>
+
+  <h2><span class="n">2</span>Tus <em>avisos</em></h2>
+  <ul>
+    <li>Con cada reserva te llega un <b>correo a tu Gmail</b> con el asunto <b>«Nueva reserva»</b>.</li>
+    <li>Tu clienta recibe una <b>invitación</b> y un <b>recordatorio por correo 1 día antes y 3 horas antes</b>.</li>
+    <li>Si quieres, recuérdale también la cita por <b>WhatsApp</b>, como siempre.</li>
+  </ul>
+
+  <h2><span class="n">3</span>Organiza tu <em>agenda</em></h2>
+  <ul>
+    <li><b>¿Médico o un rato libre?</b> Crea un evento en tu calendario a esas horas: la web ya no las ofrecerá.</li>
+    <li><b>¿Vacaciones o un día libre?</b> Crea un evento de <b>todo el día</b>.</li>
+    <li><b>Cancelar una cita:</b> bórrala. <b>Cambiarla de hora:</b> muévela. Google avisa a la clienta.</li>
+  </ul>
+  <div class="foot"><span>Sonia Beauty Studio · Plaza Mayor 3, Mondéjar</span><span>1 / 2</span></div>
+</section>
+
+<section class="page">
+  <div class="top"><img src="LOGO" alt=""><div class="t"><small>Guía rápida</small><b>Tu <em>panel</em></b></div></div>
+  <p>Tu panel es una hoja de Google. Ábrela en el ordenador o en la app <b>Hojas de cálculo</b> del móvil. Abajo tienes las pestañas:</p>
+
+  <h2><span class="n">4</span>Lo que puedes <em>cambiar</em></h2>
+  <ul>
+    <li><span class="tab">Servicios</span> Cambia el <b>precio</b> o la <b>duración</b>: escribe el número nuevo y listo.</li>
+    <li><span class="tab">Servicios</span> ¿Ya no haces un servicio? Pon <b>No</b> en <b>«¿Se ve en la web?»</b>.</li>
+    <li><span class="tab">Servicios</span> ¿Servicio nuevo? Escríbelo en una <b>fila vacía</b>. Las traducciones se hacen solas.</li>
+    <li><span class="tab">Horario</span> A qué hora <b>abres y cierras</b> cada día. Escribe las horas así: <b>10:00</b>.</li>
+    <li><span class="tab">Días cerrados</span> Apunta <b>festivos y vacaciones</b>. Si es un solo día, deja vacío «Hasta».</li>
+    <li><span class="tab">Aviso</span> Un mensaje arriba de tu web (una promoción, un cierre…). <b>Sí</b> lo muestra, <b>No</b> lo quita.</li>
+  </ul>
+  <p class="tip">⏱ Los cambios se ven en tu web en <b>1 minuto</b> más o menos. Recarga la página para verlos.</p>
+
+  <div class="box no">
+    <h3>✕ Lo que no debes tocar</h3>
+    <ul>
+      <li><b>No borres filas</b> del panel: para quitar un servicio, pon <b>No</b>.</li>
+      <li><b>No toques la columna «Código (no tocar)»</b>.</li>
+      <li><b>No borres ni cambies el nombre</b> de la hoja del panel.</li>
+      <li><b>No borres el proyecto «Reservas web Sonia»</b> de tu cuenta de Google: es lo que conecta la web con tu calendario y tu correo.</li>
+    </ul>
+  </div>
+
+  <div class="box need">
+    <h3>Lo que necesitamos de ti</h3>
+    <ul class="chk">
+      <li><b>Fotos reales</b> de tu local y de tus trabajos.</li>
+      <li>El <b>enlace de tus reseñas de Google</b>, para mostrar opiniones reales.</li>
+      <li>Cómo quieres la <b>fidelización</b>: qué incluye la parafina de regalo y cómo contamos las visitas.</li>
+      <li>Tu <b>visto bueno a los textos</b> de la web.</li>
+    </ul>
+  </div>
+  <p class="tip" style="margin-top:4mm">Si algo no funciona o tienes una duda, escríbenos y lo vemos contigo.</p>
+  <div class="foot"><span>Sonia Beauty Studio · Plaza Mayor 3, Mondéjar</span><span>2 / 2</span></div>
+</section>
+</body></html>
