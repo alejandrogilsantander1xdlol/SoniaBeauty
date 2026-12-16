@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="stage.css"></head>
+<body><div id="stage"></div>
+<script src="tl_v1.js"></script><script src="meta.js"></script><script src="logo.js"></script><script src="engine.js"></script>
+<script>
+buildBackground();
+const K = ['v1_01','v1_02','v1_03','v1_04','v1_05','v1_06','v1_07','v1_08'];
+const ST = K.map((k, i) => i === 0 ? 0 : SEG(k).start - 0.45);
+const EN = K.map((k, i) => i < K.length - 1 ? ST[i + 1] + 0.35 : TL.total);
+const R = (i, k, re, n) => W(k, re, n) - ST[i];   // momento de una palabra relativo a la escena i
+const box = (b) => b;
+
+// 1 · Gancho
+scene(ST[0], EN[0], (el, s) => {
+  const logo = $('div', 'logo', el); Object.assign(logo.style, { left: '170px', top: '360px', width: '740px', height: '406px' });
+  const tt = title(el, { text: 'Reserva tu cita\nen *un minuto*', top: 880, size: 120, delay: 0.55 });
+  const imgs = ['manicura', 'pedicura', 'facial', 'cejas', 'spa', 'depilacion'];
+  const pos = [[90, 1320], [400, 1400], [720, 1320], [190, 1560], [560, 1580], [860, 1540]];
+  const thumbs = imgs.map((n, i) => { const d = $('div', null, el); Object.assign(d.style, { position: 'absolute', left: pos[i][0] + 'px', top: pos[i][1] + 'px', width: '170px', height: '170px', borderRadius: '50%', background: `url(img/${n}.webp) center/cover`, boxShadow: '0 20px 50px rgba(0,0,0,.45), 0 0 0 4px #c9aa78' }); return d; });
+  cue(0.15, 'sparkle', 0.7);
+  imgs.forEach((_, i) => cue(1.2 + i * 0.12, 'pop', 0.35));
+  return (lt) => {
+    const a = E.out(P(lt, 0.05, 0.9));
+    logo.style.opacity = a; logo.style.transform = `scale(${0.8 + 0.2 * a}) translateY(${Math.sin(lt * 1.5) * 6}px)`;
+    tt(lt);
+    thumbs.forEach((d, i) => { const b = E.back(P(lt, 1.2 + i * 0.12, 1.7 + i * 0.12)); d.style.opacity = P(lt, 1.2 + i * 0.12, 1.35 + i * 0.12); d.style.transform = `scale(${b}) translateY(${Math.sin(lt * 1.6 + i) * 10}px)`; });
+  };
+});
+
+// 2 · Descubre servicios (scroll real de la web)
+scene(ST[1], EN[1], (el, s) => {
+  const tt = title(el, { label: 'Paso', num: '1', text: 'Descubre los\n*servicios*' });
+  const ph = phone(el, { t0: s.start });
+  const tS = R(1, 'v1_02', /descubre/), tP = R(1, 'v1_02', /precio/);
+  const y1 = M.sections.servicios - 80, y2 = M.sections.precios - 80;
+  const scrollY = (u) => lerp(0, y1, E.inOut(P(u, tS - 0.2, tS + 0.9))) + lerp(0, y2 - y1, E.inOut(P(u, tP - 0.6, tP + 0.5)));
+  ph.img('home_full');
+  const hdr = ph.el('hdr'); Object.assign(hdr.style, { position: 'absolute', left: 0, top: 0, width: '390px', height: M.headerH + 'px', background: 'url(img/home_scrolled_view.png) 0 0/390px 664px', zIndex: 30 });
+  ph.seq = [[0, 'home_full', { on: (e, u) => { const y = scrollY(u); e.style.transform = `translateY(${-y}px)`; hdr.style.opacity = y > 30 ? 1 : 0; } }]];
+  const c1 = card(el, '<span class="k">Precio y duración</span><b>Manicura semipermanente</b><br><span class="big">19 €</span> &nbsp;· 60 min', 'card', 520, 1390, { rot: 3 });
+  cue(s.start + tS - 0.2, 'whoosh', 0.25);
+  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: -12 })); c1(lt, tP + 0.5); };
+});
+
+// 3 · Idiomas
+scene(ST[2], EN[2], (el, s) => {
+  const tt = title(el, { label: '4 idiomas', text: 'Tu web en\n*tu idioma*' });
+  const ph = phone(el, { t0: s.start });
+  ph.img('home_top'); ph.img('home_ca');
+  const tCA = R(2, 'v1_03', /catal/);
+  ph.seq = [[0, 'home_top'], [tCA + 0.15, 'home_ca']];
+  ph.tap(tCA - 0.05, M.tap_ca.x, M.tap_ca.y);
+  const langs = [['ES', 'Español', /español/, 60, 720], ['EN', 'English', /inglés/, 700, 860], ['CA', 'Català', /catal/, 40, 1180], ['GL', 'Galego', /gallego/, 700, 1330]];
+  const pills = langs.map(([c, n, re, x, y]) => { const t = R(2, 'v1_03', re); cue(ST[2] + t, 'pop', 0.5); return [card(el, `<b style="font-size:40px">${c}</b>&nbsp; ${n}`, 'pill pill--dark', x, y, { rot: x < 300 ? -4 : 4 }), t]; });
+  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: 12 })); pills.forEach(([f, t]) => f(lt, t)); };
+});
+
+// 4 · Elige servicios
+scene(ST[3], EN[3], (el, s) => {
+  const tt = title(el, { label: 'Paso', num: '2', text: 'Elige tus\n*servicios*' });
+  const ph = phone(el, { t0: s.start });
+  ['pre_tap_hero_reservar', 'book_1', 'pre_tap_svc1', 'book_2', 'pre_tap_svc2', 'book_3'].forEach((n) => ph.img(n));
+  const tR = R(3, 'v1_04', /^reservar/), tM = R(3, 'v1_04', /marca/), tV = R(3, 'v1_04', /varios/), tS = R(3, 'v1_04', /suman/);
+  ph.seq = [[0, 'pre_tap_hero_reservar'], [tR + 0.2, 'book_1'], [tM - 0.1, 'pre_tap_svc1', { dy: 80 }], [tM + 0.55, 'book_2', { fade: 0.12 }], [tV + 0.25, 'pre_tap_svc2', { dy: 80 }], [tV + 0.95, 'book_3', { fade: 0.12 }]];
+  ph.tap(tR, M.tap_hero_reservar.x, M.tap_hero_reservar.y);
+  ph.tap(tM + 0.45, M.tap_svc1.x - 120, M.tap_svc1.y);
+  ph.tap(tV + 0.85, M.tap_svc2.x - 120, M.tap_svc2.y);
+  ph.hl(tS - 0.1, 99, { x: 195, y: 621, w: 318, h: 64 });
+  const c = card(el, '<span class="k">Se suma solo</span>2 servicios · 2 h · <span class="big">43 €</span>', 'card card--dark', 540, 1470, { center: true });
+  cue(s.start + tS, 'chime', 0.5);
+  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: -12 })); c(lt, tS + 0.15); };
+});
+
+// 5 · Día y hora
+scene(ST[4], EN[4], (el, s) => {
+  const tt = title(el, { label: 'Paso', num: '3', text: 'Elige día\ny *hora*' });
+  const ph = phone(el, { t0: s.start });
+  ['pre_tap_continuar', 'pre_tap_day', 'pre_tap_slot', 'book_slot'].forEach((n) => ph.img(n));
+  const tD = R(4, 'v1_05', /día/), tH = R(4, 'v1_05', /hora/);
+  ph.seq = [[0, 'pre_tap_continuar'], [0.55, 'pre_tap_day', { dy: 80 }], [tH - 0.35, 'pre_tap_slot', { dy: 80 }], [tH + 0.45, 'book_slot', { fade: 0.15 }]];
+  ph.tap(0.32, M.tap_continuar.x, M.tap_continuar.y);
+  ph.tap(tD + 0.2, M.tap_day.x, M.tap_day.y);
+  ph.tap(tH + 0.35, M.tap_slot.x, M.tap_slot.y);
+  const c = card(el, '<span class="k">Tu cita</span>jueves 17 dic · <b>11:00 – 13:00</b>', 'card', 540, 1480, { center: true });
+  cue(s.start + tH + 0.6, 'pop', 0.5);
+  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: 12 })); c(lt, tH + 0.6); };
+});
+
+// 6 · Confirma
+scene(ST[5], EN[5], (el, s) => {
+  const tt = title(el, { label: 'Paso', num: '4', text: 'Confirma\ny *listo*' });
+  const ph = phone(el, { t0: s.start });
+  ['pre_tap_next', 'book_form_empty', 'book_form', 'pre_tap_check', 'pre_tap_confirm', 'book_done'].forEach((n) => ph.img(n));
+  const tDa = R(5, 'v1_06', /datos/), tC = R(5, 'v1_06', /confirma/), tL = R(5, 'v1_06', /listo/), tI = R(5, 'v1_06', /invitación/);
+  ph.seq = [[0, 'pre_tap_next'], [0.65, 'book_form_empty'], [tDa + 0.1, 'book_form', { fade: 0.5 }], [tC - 0.35, 'pre_tap_check', { dy: 60 }], [tC + 0.2, 'pre_tap_confirm', { dy: 40 }], [tL + 0.05, 'book_done', { dy: 60 }]];
+  ph.tap(0.4, M.tap_next.x, M.tap_next.y);
+  ph.tap(tC - 0.1, M.tap_check.x, M.tap_check.y);
+  ph.tap(tL - 0.15, M.tap_confirm.x, M.tap_confirm.y);
+  cue(s.start + tDa, 'type', 0.5);
+  cue(s.start + tL + 0.1, 'chime', 0.7);
+  const c = card(el, '<span class="k">✉️ Correo</span>Invitación enviada<br><b>ana@correo.es</b>', 'card', 560, 1360, { rot: 3 });
+  cue(s.start + tI, 'notif', 0.6);
+  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: -12 })); c(lt, tI); };
+});
+
+// 7 · Dudas
+scene(ST[6], EN[6], (el, s) => {
+  const tt = title(el, { label: '¿Dudas?', text: 'Resuélvelas\n*al momento*' });
+  const ph = phone(el, { t0: s.start });
+  ['pre_tap_fab', 'faq_1', 'faq_2', 'faq_3', 'faq_4'].forEach((n) => ph.img(n));
+  const tW = R(6, 'v1_07', /whatsapp/);
+  ph.seq = [[0, 'pre_tap_fab'], [0.75, 'faq_1', { dy: 60 }], [1.5, 'faq_2'], [2.25, 'faq_3'], [tW - 0.6, 'faq_4']];
+  ph.tap(0.5, M.tap_fab.x, M.tap_fab.y);
+  ph.tap(1.3, M.tap_topic.x, M.tap_topic.y);
+  ph.tap(2.05, M.tap_q.x, M.tap_q.y);
+  ph.tap(tW - 0.8, M.tap_more.x, M.tap_more.y);
+  ph.hl(tW - 0.2, 99, M.tap_wa, 5);
+  const c = card(el, '<b>Escribe a Sonia</b> por WhatsApp', 'pill pill--wa', 540, 1500, { center: true });
+  cue(s.start + tW, 'pop', 0.6);
+  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: 12 })); c(lt, tW + 0.1); };
+});
+
+// 8 · Cierre (claro)
+scene(ST[7], EN[7], (el, s) => {
+  const logo = $('div', 'logo logo--dark', el); Object.assign(logo.style, { left: '250px', top: '330px', width: '580px', height: '318px' });
+  const tt = title(el, { text: 'Reserva\n*tu cita*', top: 760, size: 130, delay: 0.25 });
+  const url = card(el, 'sonia-beauty-studio.vercel.app', 'pill pill--foil', 540, 1120, { center: true });
+  el.querySelectorAll('.pill').forEach((x) => (x.style.fontSize = '32px'));
+  url && 0;
+  const chips = [['📍 Cómo llegar', 40], ['Instagram', 450], ['WhatsApp', 725]].map(([t, x]) => card(el, t, 'pill pill--dark', x, 1265, {}));
+  const sc = $('div', 'script', el, 'Te esperamos'); Object.assign(sc.style, { position: 'absolute', left: 0, right: 0, top: '1400px', textAlign: 'center', fontSize: '120px', color: '#8a724c' });
+  cue(s.start + 0.4, 'sparkle', 0.6);
+  return (lt) => {
+    const a = E.out(P(lt, 0.1, 0.8)); logo.style.opacity = a; logo.style.transform = `scale(${0.85 + 0.15 * a})`;
+    tt(lt); url(lt, 0.8); chips.forEach((f, i) => f(lt, 1.2 + i * 0.15));
+    const b = E.out(P(lt, 1.7, 2.4)); sc.style.opacity = b; sc.style.transform = `translateY(${(1 - b) * 40}px)`;
+  };
+}, { light: true, noExit: true });
+['v1_01','v1_02','v1_03','v1_04','v1_05','v1_06','v1_07','v1_08'];
+buildCaptions(26);
+</script></body></html>

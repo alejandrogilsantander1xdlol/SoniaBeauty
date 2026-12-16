@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="stage.css">
+<style>#caps .line { font-size: 54px; }</style></head>
+<body><div id="stage"></div>
+<script src="tl_v2.js"></script><script src="meta.js"></script><script src="svc.js"></script><script src="logo.js"></script><script src="engine.js"></script>
+<script>
+buildBackground();
+const K = Object.keys(TL.segs);
+const ST = K.map((k, i) => i === 0 ? 0 : SEG(k).start - 0.5);
+const EN = K.map((k, i) => i < K.length - 1 ? ST[i + 1] + 0.35 : TL.total);
+const R = (i, re, n) => W(K[i], re, n) - ST[i];
+const fade = (el, lt, t, d = 0.3) => { const a = E.inOut(P(lt, t, t + d)); el.style.opacity = a; return a; };
+const pop = (el, lt, t, t1 = 1e9) => { const a = E.back(P(lt, t, t + 0.45)), o = P(lt, t, t + 0.15) * (1 - P(lt, t1, t1 + 0.3)); el.style.opacity = o; el.style.transform = `scale(${0.6 + 0.4 * a})`; return o; };
+const typed = (full, lt, t0, cps = 14) => { const n = Math.max(0, Math.floor((lt - t0) * cps)); return [...full].slice(0, n).join(''); };
+const mark = (el, lt, t0, t1) => { const on = lt >= t0 && lt < t1; el.classList.toggle('mark-on', on); };
+
+// ---------- Réplica: Google Calendar ----------
+function calApp(vp, events) {
+  const root = $('div', 'app', vp); root.style.zIndex = 20; root.style.opacity = 0;
+  $('div', 'gc-top', root, '<div class="burg"></div><div class="mon">Diciembre</div><span style="font-size:17px;color:#555">⌕</span><div class="av">S</div>');
+  $('div', 'gc-day', root, 'JUE<b>17</b>');
+  const grid = $('div', 'gc-grid', root);
+  for (let h = 10; h <= 19; h++) { const r = $('div', 'gc-h', grid, `<span>${h}:00</span>`); r.style.top = (h - 10) * 48 + 'px'; }
+  const ev = {};
+  for (const [id, h0, h1, t, sub, cls] of events) {
+    const e = $('div', 'gc-ev ' + (cls || ''), grid, `<b>${t}</b>${sub || ''}`);
+    e.style.top = ((h0 - 10) * 48 + 1) + 'px'; e.style.height = ((h1 - h0) * 48 - 3) + 'px';
+    ev[id] = e;
+  }
+  $('div', 'gc-fab', root, '+');
+  const evY = (h0, h1) => 160 + ((h0 + h1) / 2 - 10) * 48;
+  return { root, ev, grid, evY };
+}
+const ANA = ['ana', 11, 13, 'Ana García · Manicura semipermanente + Pedicura completa tradicional', '11:00 – 13:00'];
+const BASE_EVS = [['laura', 10, 10.5, 'Laura M. · Diseño de cejas', '', 'green'], ['marta', 17, 18, 'Marta R. · Pedicura completa tradicional', '17:00 – 18:00']];
+
+// ---------- Réplica: Gmail ----------
+function gmailApp(vp, avatar, rows) {
+  const root = $('div', 'app', vp); root.style.zIndex = 20; root.style.opacity = 0;
+  $('div', 'gm-search', root, `<div class="burg"></div><span>Buscar en el correo</span><div class="av">${avatar}</div>`);
+  $('div', 'gm-lbl', root, 'Recibidos');
+  const list = $('div', 'gm-list', root);
+  const mk = ([from, subj, snip, time, color, unread]) => {
+    const r = $('div', 'gm-row' + (unread ? ' unread' : ''), list, `<div class="a" style="background:${color}">${from[0]}</div><div class="c"><div class="f"><span>${from}</span><span class="t">${time}</span></div><div class="s">${subj}</div><div>${snip}</div></div>`);
+    return r;
+  };
+  const els = rows.map(mk);
+  return { root, list, mk, els };
+}
+const OLD_MAIL = [['Proveedor de estética', 'Tu pedido está en camino', 'Esmaltes y algodón: entrega prevista el viernes…', '9:12', '#7e57c2'], ['Laura M.', '¡Gracias por todo!', 'Me encantaron las cejas, el mes que viene repito…', 'ayer', '#33b679'], ['Ayuntamiento de Mondéjar', 'Mercadillo de Navidad', 'Os esperamos el sábado en la Plaza Mayor…', '14 dic', '#f4511e']];
+
+// ---------- Réplica: Google Sheets ----------
+const TABS = ['Cómo usar', 'Servicios', 'Horario', 'Días cerrados', 'Aviso'];
+function sheetApp(vp, sheets) {
+  const root = $('div', 'app', vp); root.style.zIndex = 20; root.style.opacity = 0;
+  $('div', 'gs-top', root, '<span style="font-size:20px;color:#444">✓</span><div class="ic"></div><div class="tn">Sonia Beauty Studio · Panel de la web</div><span style="color:#555">⋮</span>');
+  const fx = $('div', 'gs-fx', root, '<i>fx</i><span></span>'); const fxv = fx.querySelector('span');
+  const tabs = $('div', 'gs-tabs', root, '<div class="plus">+</div>');
+  const tabEl = {}; for (const t of TABS) tabEl[t] = $('div', 'tb', tabs, t);
+  const S = { root, fxv, tabEl, tabs: {} };
+  for (const [name, def] of Object.entries(sheets)) {
+    const wrap = $('div', 'gs-wrap', root); wrap.style.opacity = 0;
+    const grid = $('div', 'gs-grid', wrap);
+    const RN = 26, LH = 22, H1 = def.h1 || 40, RH = 28;
+    const xs = [RN]; def.cols.forEach((c) => xs.push(xs[xs.length - 1] + c.w));
+    const rowY = (r) => (r === 0 ? 0 : r === 1 ? LH : LH + H1 + (r - 2) * RH);
+    const rowH = (r) => (r === 0 ? LH : r === 1 ? H1 : RH);
+    const cells = {};
+    const put = (r, c, html, cls) => {
+      const x = c < 0 ? 0 : xs[c], w = c < 0 ? RN : def.cols[c].w;
+      const e = $('div', 'gs-c ' + (cls || ''), grid, html); Object.assign(e.style, { left: x + 'px', top: rowY(r) + 'px', width: w + 'px', height: rowH(r) + 'px' });
+      cells[r + ':' + c] = e; return e;
+    };
+    put(0, -1, '', 'hd');
+    def.cols.forEach((c, i) => put(0, i, String.fromCharCode(65 + i), 'hd'));
+    const nRows = def.rows.length + 1 + (def.extra || 3);
+    for (let r = 1; r <= nRows; r++) put(r, -1, r, 'hd');
+    def.cols.forEach((c, i) => put(1, i, c.l, 'h1'));
+    for (let r = 2; r <= nRows; r++) def.cols.forEach((c, i) => {
+      const v = def.rows[r - 2] ? def.rows[r - 2][i] : '';
+      put(r, i, fmt(v, c), (c.num ? 'num ' : '') + (c.muted ? 'muted' : ''));
+    });
+    const sel = $('div', 'gs-sel', grid); sel.style.opacity = 0;
+    const box = (r, c) => ({ x: xs[c] + def.cols[c].w / 2, y: 130 + rowY(r) + rowH(r) / 2, w: def.cols[c].w, h: rowH(r) });
+    S.tabs[name] = { wrap, grid, cells, sel, box, xs, rowY, rowH, def,
+      cell: (r, c) => cells[r + ':' + c],
+      select: (r, c, on = true) => { if (!on) { sel.style.opacity = 0; return; } Object.assign(sel.style, { opacity: 1, left: (xs[c] - 1) + 'px', top: (rowY(r) - 1) + 'px', width: (def.cols[c].w + 1) + 'px', height: (rowH(r) + 1) + 'px' }); } };
+  }
+  S.show = (name) => { for (const [n, t] of Object.entries(S.tabs)) t.wrap.style.opacity = n === name ? 1 : 0; for (const [n, e] of Object.entries(tabEl)) e.classList.toggle('on', n === name); };
+  S.tabBox = (name) => { const e = tabEl[name]; return { x: e.offsetLeft + e.offsetWidth / 2, y: 664 - 23, w: e.offsetWidth, h: 40 }; };
+  return S;
+}
+function fmt(v, c) {
+  if (v === '' || v == null) return '';
+  if (v === 'Sí') return '<span class="chip si">Sí ▾</span>';
+  if (v === 'No') return '<span class="chip no">No ▾</span>';
+  if (c && c.eur) return (+v).toFixed(2).replace('.', ',') + ' €';
+  return String(v);
+}
+const SVC_COLS = [{ l: 'Categoría', w: 62 }, { l: 'Servicio (en español)', w: 128 }, { l: 'Precio (€)', w: 58, num: 1, eur: 1 }, { l: 'Duración (minutos)', w: 58, num: 1 }, { l: '¿Se ve en la web?', w: 62 },
+  { l: 'Inglés (automático)', w: 128 }, { l: 'Catalán (automático)', w: 128 }, { l: 'Gallego (automático)', w: 128 }, { l: 'Código (no tocar)', w: 110, muted: 1 }];
+const SVC_ROWS = SVC.map((s) => [s[0], s[1], s[2], s[3], 'Sí', s[4], s[5], s[6], s[7]]);
+const DAYS = [['Lunes', 'Sí', '10:00', '20:00'], ['Martes', 'Sí', '10:00', '20:00'], ['Miércoles', 'Sí', '10:00', '20:00'], ['Jueves', 'Sí', '10:00', '20:00'], ['Viernes', 'Sí', '10:00', '20:00'], ['Sábado', 'Sí', '10:00', '20:00'], ['Domingo', 'No', '', '']];
+const SHEETS = {
+  Servicios: { cols: SVC_COLS, rows: SVC_ROWS, extra: 2 },
+  Horario: { cols: [{ l: 'Día', w: 92 }, { l: '¿Abre?', w: 66 }, { l: 'Abre a las', w: 92 }, { l: 'Cierra a las', w: 92 }], rows: DAYS, extra: 8 },
+  'Días cerrados': { cols: [{ l: 'Desde', w: 88 }, { l: 'Hasta (si es un solo día, déjalo vacío)', w: 150 }, { l: 'Motivo (solo para ti)', w: 112 }], rows: [['25/12/2026', '', 'Festivo'], ['01/01/2027', '', 'Festivo'], ['06/01/2027', '', 'Festivo']], extra: 12, h1: 52 },
+  Aviso: { cols: [{ l: '¿Mostrar?', w: 66 }, { l: 'Texto del aviso (en español)', w: 196 }, { l: 'Inglés (automático)', w: 150 }, { l: 'Catalán (automático)', w: 150 }], rows: [['No', '', '', '']], extra: 14, h1: 40 },
+};
+const sheetPose = (lt, z = {}) => { const a = E.out(P(lt, 0, 0.75)); return { ry: lerp(-30, z.ry ?? -8, a), rx: lerp(18, 4, a), y: lerp(480, z.y ?? 0, a), s: lerp(0.86, z.s ?? 1, a), x: z.x ?? 0 }; };
+const zoomTo = (lt, t0, t1, s1, y1, x1 = 0) => { const a = E.inOut(P(lt, t0, t0 + 0.6)) * (1 - E.inOut(P(lt, t1, t1 + 0.6))); return { s: lerp(1, s1, a), y: lerp(0, y1, a), x: lerp(0, x1, a) }; };
+const mixPose = (lt, base, z) => { const b = enterPose(lt, base); return { ...b, s: b.s * (z.s || 1), y: b.y + (z.y || 0), x: (b.x || 0) + (z.x || 0) }; };
+
+// ---------- Capítulos ----------
+function chapter(i, num, text) {
+  scene(ST[i], EN[i], (el, s) => {
+    const n = $('div', 'chap-num', el, num); n.style.top = '430px';
+    const tt = title(el, { label: `Paso ${+num} de 4`, text, top: 1040, size: 132, delay: 0.25 });
+    cue(s.start + 0.2, 'sparkle', 0.5);
+    return (lt) => { const a = E.out(P(lt, 0, 0.7)); n.style.opacity = a; n.style.transform = `scale(${1.4 - 0.4 * a}) translateY(${Math.sin(lt * 1.2) * 10}px)`; n.style.filter = a < 0.98 ? `blur(${(1 - a) * 16}px)` : 'none'; tt(lt); };
+  });
+}
+
+// ===== 0 · Intro =====
+scene(ST[0], EN[0], (el, s) => {
+  const hi = $('div', 'script', el, 'Hola, Sonia'); Object.assign(hi.style, { position: 'absolute', left: 0, right: 0, top: '230px', textAlign: 'center', fontSize: '170px', color: '#e6cf9f' });
+  const tt = title(el, { text: 'Tu web,\n*paso a paso*', top: 470, size: 124, delay: 1.0 });
+  const ph = phone(el, { t0: s.start, k: 1.25, cy: 1330 }); ph.img('home_top'); ph.seq = [[0, 'home_top']];
+  cue(0.3, 'sparkle', 0.6); cue(R(0, /fácil/), 'sparkle', 0.4);
+  return (lt) => {
+    const a = E.out(P(lt, 0.1, 1.0)); hi.style.opacity = a; hi.style.transform = `translateY(${(1 - a) * 50}px) scale(${0.9 + 0.1 * a})`;
+    tt(lt); ph.render(lt, (u) => enterPose(Math.max(0, u - 1.8), { ry: -10 }));
+    ph.wrap.style.opacity = P(lt, 1.8, 2.1);
+  };
+});
+
+// ===== 1 · Capítulo 1 =====
+chapter(1, '01', 'Tus\n*reservas*');
+
+// ===== 2 · La cita aparece sola =====
+scene(ST[2], EN[2], (el, s) => {
+  const tt = title(el, { label: 'Google Calendar', text: 'Tus citas\naparecen *solas*' });
+  const ph = phone(el, { t0: s.start });
+  ph.img('book_done'); ph.seq = [[0, 'book_done']];
+  const C = calApp(ph.vp, [...BASE_EVS, ANA]);
+  const tA = R(2, /aparece/), tS = R(2, /sola/), tN = R(2, /nada/);
+  cue(s.start + tS, 'chime', 0.6);
+  const pill = card(el, '✓ Tú no haces nada', 'pill pill--foil', 540, 1560, { center: true });
+  return (lt) => { tt(lt); fade(C.root, lt, tA - 0.4, 0.4); pop(C.ev.ana, lt, tS); ph.render(lt, (u) => enterPose(u, { ry: -12 })); pill(lt, tN - 0.2); };
+});
+
+// ===== 3 · Toca la cita =====
+scene(ST[3], EN[3], (el, s) => {
+  const tt = title(el, { label: 'Google Calendar', text: 'Toca la cita\ny *lo ves todo*' });
+  const ph = phone(el, { t0: s.start });
+  const C = calApp(ph.vp, [...BASE_EVS, ANA]); C.root.style.opacity = 1;
+  const sh = $('div', 'gc-sheet', C.root, `<div class="x">✕</div><div class="tt"><div class="sq"></div><div>Ana García · Manicura semipermanente + Pedicura completa tradicional</div></div>
+    <div class="when">Jueves, 17 de diciembre · 11:00 – 13:00</div>
+    <div class="row"><i>⌖</i><span>Sonia Beauty Studio, Plaza Mayor 3, Mondéjar</span></div>
+    <div class="row"><i>☺</i><span>ana@correo.es · invitada</span></div>`);
+  const L = ['Reserva hecha desde la web.', 'Fecha y hora: jueves 17/12/2026, de 11:00 a 13:00 (hora de España)', 'Clienta: Ana García', 'Teléfono: 600 123 456', 'Correo: ana@correo.es', 'Servicios:', '• Manicura semipermanente (60 min, 19 €)', '• Pedicura completa tradicional (60 min, 24 €)', 'Duración total: 120 min', 'Total a pagar en el estudio: 43 €', 'Notas de la clienta: Primera vez, uñas cortas.'];
+  const desc = $('div', 'gc-desc', sh); const ln = L.map((t) => $('div', null, desc, t));
+  ph.tap(0.55, 220, C.evY(11, 13));
+  const tN = R(3, /nombre/), tT = R(3, /teléfono/), tSv = R(3, /servicios/), tP = R(3, /precio/), tNo = R(3, /notas/), tH = R(3, /hora/), tEnd = SEG(K[3]).dur + 0.6;
+  const big = card(el, '<span class="k">La hora</span><span class="big">Siempre la de España</span>', 'card card--dark', 540, 1440, { center: true });
+  return (lt) => {
+    tt(lt);
+    const a = E.out(P(lt, 0.75, 1.2)); sh.style.transform = `translateY(${(1 - a) * 620}px)`; sh.style.opacity = a > 0 ? 1 : 0;
+    mark(ln[2], lt, tN - 0.1, tT - 0.1); mark(ln[3], lt, tT - 0.1, tSv - 0.1);
+    [5, 6, 7].forEach((j) => mark(ln[j], lt, tSv - 0.1, tP - 0.1)); mark(ln[9], lt, tP - 0.1, tNo - 0.1); mark(ln[10], lt, tNo - 0.1, tH - 0.3); mark(ln[1], lt, tH - 0.3, 99);
+    const z = zoomTo(lt, 1.2, tEnd, 1.08, -110);
+    ph.render(lt, (u) => mixPose(u, { ry: 10 }, z)); big(lt, tH);
+  };
+});
+
+// ===== 4 · Capítulo 2 =====
+chapter(4, '02', 'Tus\n*avisos*');
+
+// ===== 5 · Correo a Sonia =====
+scene(ST[5], EN[5], (el, s) => {
+  const tt = title(el, { label: 'Gmail', text: 'Te llega\nun *correo*' });
+  const ph = phone(el, { t0: s.start });
+  const G = gmailApp(ph.vp, 'S', OLD_MAIL); G.root.style.opacity = 1;
+  const nw = G.mk(['Sonia Beauty Studio', 'Nueva reserva: Ana García · jueves 17/12/2026, de 11:00 a 13:00 (hora de España)', 'Nueva reserva desde la web. Clienta: Ana García. Teléfono: 600 123 456…', '12:04', '#8a724c', true]);
+  const nt = $('div', 'notif', G.root, '<div class="ic">M</div><div><div class="ap">Gmail · ahora</div><b>Sonia Beauty Studio</b><br>Nueva reserva: Ana García · jueves 17/12/2026, de 11:00 a 13:00 (hora de España)</div>');
+  const tC = R(5, /correo/), tN = R(5, /nueva/), tM = R(5, /momento/);
+  cue(s.start + tC, 'notif', 0.8);
+  const c = card(el, '<span class="k">Asunto</span><span class="big">Nueva reserva</span>', 'card card--dark', 540, 1450, { center: true });
+  return (lt) => {
+    tt(lt);
+    const a = E.out(P(lt, tC, tC + 0.45)), b = P(lt, tC + 3.2, tC + 3.6); nt.style.transform = `translateY(${(1 - a) * -160 - b * 160}px)`; nt.style.opacity = a * (1 - b);
+    const r = E.out(P(lt, tC + 0.3, tC + 0.8));
+    G.els.forEach((e, i) => (e.style.top = (i * 78 + r * 78) + 'px'));
+    nw.style.top = '0px'; nw.style.opacity = r; nw.style.background = `rgba(232,200,140,${0.35 * r})`;
+    ph.render(lt, (u) => enterPose(u, { ry: -12 })); c(lt, tN);
+  };
+});
+
+// ===== 6 · Lo que recibe la clienta =====
+scene(ST[6], EN[6], (el, s) => {
+  const tt = title(el, { label: 'Tu clienta recibe', text: 'Invitación y\n*recordatorios*' });
+  const ph = phone(el, { t0: s.start });
+  const G = gmailApp(ph.vp, 'A', []); G.root.style.opacity = 1;
+  const rows = [
+    ['Sonia Beauty Studio', 'Invitación: Ana García · Manicura semipermanente + Pedicura…', 'jue 17 dic 2026 · 11:00 – 13:00 · Sonia Beauty Studio', '12:04', '#8a724c', true],
+    ['Sonia Beauty Studio', 'Recordatorio: tu cita en Sonia Beauty Studio mañana a las 11:00', 'Hola Ana: Te recordamos tu cita en Sonia Beauty Studio…', '16 dic', '#8a724c', true],
+    ['Sonia Beauty Studio', 'Recordatorio: tu cita en Sonia Beauty Studio hoy a las 11:00', 'Hola Ana: Te recordamos tu cita… ¡Te esperamos!', '8:00', '#8a724c', true],
+  ].map(G.mk);
+  const tI = R(6, /invitación/), tD = R(6, /día/), tT = R(6, /tres/), tW = R(6, /whatsapp/);
+  [tI, tD, tT].forEach((t) => cue(s.start + t, 'notif', 0.5));
+  const c1 = card(el, '1 día antes', 'pill pill--foil', 70, 1480, { rot: -3 }), c2 = card(el, '3 horas antes', 'pill pill--foil', 600, 1480, { rot: 3 });
+  const wa = card(el, 'Y tú, por WhatsApp, como siempre', 'pill pill--wa', 540, 1590, { center: true });
+  cue(s.start + tW, 'pop', 0.6);
+  return (lt) => {
+    tt(lt);
+    const ts = [tI, tD, tT];
+    rows.forEach((e, i) => {
+      const n = ts.filter((t, j) => j > i && lt >= t).length; // filas más nuevas por encima
+      const a = E.out(P(lt, ts[i], ts[i] + 0.45));
+      e.style.opacity = a; e.style.top = (n * 78 + (1 - a) * -30) + 'px';
+      e.style.background = lt < ts[i] + 2.2 ? `rgba(232,200,140,${0.35 * a})` : '#fff';
+    });
+    ph.render(lt, (u) => enterPose(u, { ry: 12 })); c1(lt, tD + 0.2); c2(lt, tT + 0.2); wa(lt, tW);
+  };
+});
+
+// ===== 7 · Capítulo 3 =====
+chapter(7, '03', 'Organiza\ntu *agenda*');
+
+// ===== 8 · Bloquear horas =====
+scene(ST[8], EN[8], (el, s) => {
+  const tt = title(el, { label: 'Google Calendar', text: 'Bloquea\ntus *horas*' });
+  const ph = phone(el, { t0: s.start });
+  ph.img('s2_busy');
+  const C = calApp(ph.vp, [BASE_EVS[0], ANA, ['medico', 16, 18, 'Médico', '16:00 – 18:00', 'grey']]); C.root.style.opacity = 1;
+  const tE = R(8, /evento/), tV = R(8, /vacaciones/), tWeb = R(8, /web/);
+  ph.tap(tE - 0.3, 340, 600);
+  cue(s.start + tE + 0.2, 'pop', 0.6);
+  const vac = card(el, '<span class="k">¿Vacaciones?</span>Evento de <b>todo el día</b>', 'card', 560, 1330, { rot: 3 });
+  ph.seq = [[0, 's2_busy']];
+  ph.hl(tWeb + 0.5, 99, { x: 195, y: 357, w: 352, h: 112 });
+  const nope = card(el, 'La web ya no ofrece esas horas', 'pill pill--dark', 540, 1590, { center: true });
+  return (lt) => {
+    tt(lt); pop(C.ev.medico, lt, tE + 0.2);
+    C.root.style.opacity = 1 - E.inOut(P(lt, tWeb, tWeb + 0.4));
+    ph.render(lt, (u) => enterPose(u, { ry: -12 })); vac(lt, tV - 0.2, tWeb); nope(lt, tWeb + 0.6);
+  };
+});
+
+// ===== 9 · Cancelar o mover =====
+scene(ST[9], EN[9], (el, s) => {
+  const tt = title(el, { label: 'Google Calendar', text: 'Cancela\no *mueve*' });
+  const ph = phone(el, { t0: s.start });
+  const C = calApp(ph.vp, [...BASE_EVS, ANA]); C.root.style.opacity = 1;
+  const trash = $('div', null, C.root, '🗑'); Object.assign(trash.style, { position: 'absolute', left: '300px', top: '214px', width: '52px', height: '52px', borderRadius: '50%', background: '#fff', boxShadow: '0 2px 10px rgba(0,0,0,.3)', display: 'grid', placeItems: 'center', fontSize: '24px', zIndex: 25 });
+  const snack = $('div', 'snack', C.root, 'Evento eliminado');
+  const tC = R(9, /cancelar/), tB = R(9, /bórrala/), tCa = R(9, /cambiarla/), tM = R(9, /muévela/), tAv = R(9, /avisa/);
+  ph.tap(tC + 0.1, 220, C.evY(11, 13));
+  ph.tap(tB + 0.1, 326, 240);
+  const drag = $('div', 'tap', ph.vp); drag.style.zIndex = 60;
+  cue(s.start + tB + 0.2, 'pop', 0.5); cue(s.start + tM, 'whoosh', 0.3);
+  const ok = card(el, '✓ Google avisa a la clienta', 'pill pill--foil', 540, 1580, { center: true });
+  const yM = C.evY(17, 18);
+  return (lt) => {
+    tt(lt);
+    const tr = E.back(P(lt, tC + 0.3, tC + 0.6)) * (1 - P(lt, tB + 0.2, tB + 0.4)); trash.style.opacity = tr; trash.style.transform = `scale(${tr})`;
+    const g = 1 - P(lt, tB + 0.2, tB + 0.55); C.ev.ana.style.opacity = g; C.ev.ana.style.transform = `scale(${0.9 + 0.1 * g})`;
+    const sn = P(lt, tB + 0.3, tB + 0.5) * (1 - P(lt, tCa, tCa + 0.3)); snack.style.opacity = sn; snack.style.transform = `translateY(${(1 - sn) * 30}px)`;
+    // arrastrar la cita de Marta de 17:00 a 18:30
+    const d0 = tM - 0.6, d1 = tM + 0.7, m = E.inOut(P(lt, d0 + 0.3, d1));
+    const dy = m * 72; C.ev.marta.style.transform = `translateY(${dy}px) scale(${lt > d0 && lt < d1 + 0.2 ? 1.03 : 1})`;
+    C.ev.marta.style.boxShadow = lt > d0 && lt < d1 + 0.2 ? '0 10px 24px rgba(0,0,0,.35)' : '';
+    C.ev.marta.querySelector('b').nextSibling && (C.ev.marta.lastChild.textContent = m > 0.98 ? '18:30 – 19:30' : '17:00 – 18:00');
+    const dv = lt > d0 - 0.2 && lt < d1 + 0.35; drag.style.display = dv ? 'block' : 'none';
+    if (dv) { drag.style.left = '220px'; drag.style.top = (yM + dy) + 'px'; drag.style.opacity = P(lt, d0 - 0.2, d0) * (1 - P(lt, d1 + 0.1, d1 + 0.35)); drag.style.transform = 'scale(.85)'; }
+    ph.render(lt, (u) => enterPose(u, { ry: 12 })); ok(lt, tAv);
+  };
+});
+
+// ===== 10 · Capítulo 4 =====
+chapter(10, '04', 'Tu\n*panel*');
+
+// ===== 11 · Qué es el panel =====
+scene(ST[11], EN[11], (el, s) => {
+  const tt = title(el, { label: 'Tu panel', text: 'Una hoja\nde *Google*' });
+  const ph = phone(el, { t0: s.start });
+  const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1; S.show('Servicios');
+  const tD = R(11, /drive/), tH = R(11, /hojas/);
+  const c1 = card(el, '📁 Google Drive', 'pill pill--dark', 60, 1350, { rot: -4 }), c2 = card(el, '📊 Hojas de cálculo', 'pill pill--dark', 560, 1470, { rot: 4 });
+  cue(s.start + tD, 'pop', 0.5); cue(s.start + tH, 'pop', 0.5);
+  return (lt) => { tt(lt); ph.render(lt, (u) => sheetPose(u)); c1(lt, tD); c2(lt, tH); };
+});
+
+// ===== 12 · Cambiar un precio =====
+scene(ST[12], EN[12], (el, s) => {
+  const tt = title(el, { label: 'Pestaña Servicios', text: 'Cambia\nun *precio*' });
+  const ph = phone(el, { t0: s.start });
+  const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1; S.show('Servicios');
+  const T = S.tabs.Servicios, cell = T.cell(3, 2), b = T.box(3, 2);
+  const tP = R(12, /precio/), tE = R(12, /escribes/), tL = R(12, /listo/);
+  ph.tap(tP, b.x, b.y);
+  cue(s.start + tE, 'type', 0.6); cue(s.start + tL, 'chime', 0.6);
+  const c = card(el, '19 € &nbsp;→&nbsp; <span class="big">21 €</span>', 'card card--dark', 540, 1470, { center: true });
+  return (lt) => {
+    tt(lt);
+    T.select(3, 2, lt >= tP);
+    const editing = lt >= tE && lt < tL;
+    const v = lt < tE ? (lt >= tP ? '19' : '') : editing ? typed('21', lt, tE + 0.2, 5) + '|' : '21';
+    S.fxv.textContent = v;
+    cell.innerHTML = lt < tE ? '19,00 €' : editing ? v : '21,00 €';
+    cell.style.background = lt >= tL && lt < tL + 1.5 ? '#fff3d6' : '#fff';
+    const z = zoomTo(lt, tP - 0.5, 99, 1.45, 213, -109);
+    ph.render(lt, (u) => mixPose(u, { ry: -8 }, z)); c(lt, tL + 0.1);
+  };
+});
+
+// ===== 13 · Ocultar un servicio =====
+scene(ST[13], EN[13], (el, s) => {
+  const tt = title(el, { label: 'Pestaña Servicios', text: 'Oculta\nun *servicio*' });
+  const ph = phone(el, { t0: s.start });
+  const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1; S.show('Servicios');
+  const T = S.tabs.Servicios; T.cell(3, 2).innerHTML = '21,00 €';
+  const cell = T.cell(4, 4), b = T.box(4, 4);
+  const dd = $('div', 'gs-dd', T.grid, '<div>Sí</div><div style="background:#e8f0fe">No</div>'); Object.assign(dd.style, { left: (b.x - 100) + 'px', top: (b.y - 130 + 16) + 'px' });
+  const tS = R(13, /haces/), tNo = R(13, /^no$/, 1), tB = R(13, /borres/);
+  ph.tap(tS, b.x, b.y); ph.tap(tNo + 0.1, b.x - 40, b.y + 73);
+  const warn = card(el, '<span style="color:#ff8a80;font-weight:700">✕</span>&nbsp; No borres la fila', 'pill pill--dark', 540, 1580, { center: true });
+  const yes = card(el, '<span class="k">¿Se ve en la web?</span><span class="big">No</span> = oculto', 'card', 600, 1330, { rot: 3 });
+  cue(s.start + tB, 'pop', 0.6);
+  return (lt) => {
+    tt(lt);
+    T.select(4, 4, lt >= tS);
+    const open = lt >= tS + 0.1 && lt < tNo + 0.2; dd.style.display = open ? 'block' : 'none';
+    const isNo = lt >= tNo + 0.2; cell.innerHTML = fmt(isNo ? 'No' : 'Sí');
+    S.fxv.textContent = lt >= tS ? (isNo ? 'No' : 'Sí') : '';
+    [0, 1, 2, 3].forEach((c) => (T.cell(4, c).style.color = isNo ? '#b0b0b0' : ''));
+    const z = zoomTo(lt, tS - 0.5, 99, 1.4, 150, -210);
+    ph.render(lt, (u) => mixPose(u, { ry: 8 }, z)); yes(lt, tNo + 0.3, tB - 0.1); warn(lt, tB - 0.1);
+  };
+});
+
+// ===== 14 · Añadir un servicio =====
+scene(ST[14], EN[14], (el, s) => {
+  const tt = title(el, { label: 'Pestaña Servicios', text: 'Añade\nun *servicio*' });
+  const ph = phone(el, { t0: s.start });
+  const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1; S.show('Servicios');
+  const T = S.tabs.Servicios; T.cell(3, 2).innerHTML = '21,00 €'; T.cell(4, 4).innerHTML = fmt('No'); [0, 1, 2, 3].forEach((c) => (T.cell(4, c).style.color = '#b0b0b0'));
+  const r = SVC_ROWS.length + 2;
+  const vals = ['Pedicura', 'Pedicura con parafina', '28', '60', 'Sí'];
+  const tA = R(14, /añadir/), tF = R(14, /fila/), tTr = R(14, /traducciones/), tC = R(14, /código/);
+  const span = tTr - 0.4 - (tA + 0.6), step = span / 5;
+  const tv = vals.map((_, i) => tA + 0.6 + i * step);
+  ph.tap(tA + 0.3, T.box(r, 0).x, T.box(r, 0).y);
+  cue(s.start + tA + 0.6, 'type', 0.5); cue(s.start + tA + 0.6 + 2 * step, 'type', 0.5);
+  cue(s.start + tTr + 0.4, 'sparkle', 0.6);
+  const tr = ['Paraffin pedicure', 'Pedicura amb parafina', 'Pedicura con parafina', 'pedicura-con-parafina'];
+  const lock = card(el, '🔒 Código: <b>no tocar</b>', 'pill pill--dark', 540, 1590, { center: true });
+  const auto = card(el, '✨ Traducción automática', 'pill pill--foil', 540, 1470, { center: true });
+  return (lt) => {
+    tt(lt);
+    let cur = -1;
+    vals.forEach((v, i) => {
+      const c = T.cell(r, i), t0 = tv[i];
+      if (lt < t0) { c.innerHTML = ''; return; }
+      cur = i;
+      const done = i < 4 ? lt >= t0 + step * 0.85 : lt >= t0 + 0.4;
+      const txt = i === 4 ? 'Sí' : typed(v, lt, t0, Math.max(10, v.length / (step * 0.75)));
+      c.innerHTML = done ? fmt(i === 2 ? 28 : v, SVC_COLS[i]) : txt + '|';
+      if (lt < tv[i] + step && lt >= tv[i]) S.fxv.textContent = txt;
+    });
+    if (cur >= 0 && lt < tTr) T.select(r, cur); else T.select(r, 0, false);
+    // desplazar a la derecha para ver traducciones y código
+    const sx = E.inOut(P(lt, tTr - 0.2, tTr + 0.5)) * (T.xs[5] - 26);
+    const gy = 0;
+    T.grid.style.transform = `translate(${-sx}px, ${-gy}px)`;
+    tr.forEach((v, i) => { const c = T.cell(r, 5 + i), a = P(lt, tTr + 0.4 + i * 0.25, tTr + 0.6 + i * 0.25); c.innerHTML = a > 0 ? v : ''; c.style.background = a > 0 && lt < tTr + 2.5 ? '#fff3d6' : '#fff'; });
+    T.cell(1, 8).style.boxShadow = lt >= tC ? 'inset 0 0 0 3px #e6cf9f' : '';
+    const z = zoomTo(lt, tA - 0.3, 99, 1.2, 0, 80);
+    ph.render(lt, (u) => mixPose(u, { ry: -8 }, z)); auto(lt, tTr + 0.4, tC - 0.1); lock(lt, tC);
+  };
+});
+
+// ===== 15 · Horario =====
+scene(ST[15], EN[15], (el, s) => {
+  const tt = title(el, { label: 'Pestaña Horario', text: 'Tu\n*horario*' });
+  const ph = phone(el, { t0: s.start });
+  const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1;
+  const tb = S.tabBox('Horario'); ph.tap(0.45, tb.x, tb.y);
+  const T = S.tabs.Horario, tA = R(15, /abres/), tCi = R(15, /cierras/);
+  const c = card(el, 'Abre <b>10:00</b> · Cierra <b>20:00</b>', 'card card--dark', 540, 1480, { center: true });
+  return (lt) => {
+    tt(lt); S.show(lt < 0.6 ? 'Servicios' : 'Horario');
+    for (let r = 2; r <= 7; r++) { mark(T.cell(r, 2), lt, tA - 0.1, 99); mark(T.cell(r, 3), lt, tCi - 0.1, 99); }
+    ph.render(lt, (u) => sheetPose(u, { ry: 8 })); c(lt, tCi + 0.1);
+  };
+});
+
+// ===== 16 · Días cerrados =====
+scene(ST[16], EN[16], (el, s) => {
+  const tt = title(el, { label: 'Pestaña Días cerrados', text: 'Festivos y\n*vacaciones*' });
+  const ph = phone(el, { t0: s.start });
+  const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1;
+  const tb = S.tabBox('Días cerrados'); ph.tap(0.4, tb.x, tb.y);
+  const T = S.tabs['Días cerrados'], tF = R(16, /festivos/), tV = R(16, /vacaciones/);
+  const v = ['03/08/2027', '16/08/2027', 'Vacaciones'];
+  cue(s.start + tV - 0.6, 'type', 0.5);
+  return (lt) => {
+    tt(lt); S.show(lt < 0.55 ? 'Horario' : 'Días cerrados');
+    for (let r = 2; r <= 4; r++) mark(T.cell(r, 0), lt, tF - 0.1, tV - 0.6);
+    v.forEach((x, i) => { const t0 = tV - 0.6 + i * 0.45; T.cell(5, i).innerHTML = lt >= t0 ? typed(x, lt, t0, 30) : ''; });
+    T.select(5, Math.min(2, Math.max(0, Math.floor((lt - (tV - 0.6)) / 0.45))), lt >= tV - 0.6 && lt < tV + 1.4);
+    ph.render(lt, (u) => sheetPose(u, { ry: -8 }));
+  };
+});
+
+// ===== 17 · Aviso =====
+scene(ST[17], EN[17], (el, s) => {
+  const tt = title(el, { label: 'Pestaña Aviso', text: 'Pon un\n*aviso*' });
+  const ph = phone(el, { t0: s.start });
+  const S = sheetApp(ph.vp, SHEETS); S.root.style.opacity = 1;
+  const tb = S.tabBox('Aviso'); ph.tap(0.4, tb.x, tb.y);
+  const T = S.tabs.Aviso, msg = '✨ −20 % en pedicura durante todo enero';
+  const tM = R(17, /mensaje/), tSi = R(17, /^sí$/), tQ = R(17, /quitarlo/);
+  const bB = T.box(2, 1), bA = T.box(2, 0);
+  ph.tap(tM - 0.2, bB.x, bB.y); ph.tap(tSi - 0.3, bA.x, bA.y);
+  cue(s.start + tM, 'type', 0.6); cue(s.start + tSi, 'pop', 0.6); cue(s.start + tM + 2.6, 'sparkle', 0.4);
+  const c1 = card(el, '<b>Sí</b> = se ve', 'pill pill--foil', 120, 1500, { rot: -3 }), c2 = card(el, '<b>No</b> = se quita', 'pill pill--dark', 560, 1500, { rot: 3 });
+  return (lt) => {
+    tt(lt); S.show(lt < 0.55 ? 'Días cerrados' : 'Aviso');
+    const tx = lt < tM ? '' : typed(msg, lt, tM, 22);
+    T.cell(2, 1).innerHTML = tx + (lt >= tM && tx.length < [...msg].length ? '|' : '');
+    T.cell(2, 1).style.whiteSpace = 'normal'; T.cell(2, 1).style.lineHeight = '1.1';
+    const tr = lt >= tM + 2.6; T.cell(2, 2).innerHTML = tr ? '✨ 20% off pedicures all January' : ''; T.cell(2, 2).style.whiteSpace = 'normal';
+    T.cell(2, 3).innerHTML = tr ? '✨ −20 % en pedicura tot el gener' : ''; T.cell(2, 3).style.whiteSpace = 'normal';
+    T.cell(2, 0).innerHTML = fmt(lt >= tSi ? 'Sí' : 'No');
+    T.select(2, lt >= tSi - 0.3 ? 0 : 1, lt >= tM - 0.2);
+    S.fxv.textContent = lt >= tSi - 0.3 ? (lt >= tSi ? 'Sí' : 'No') : tx;
+    const z = zoomTo(lt, tM - 0.6, 99, 1.4, 265, 10);
+    ph.render(lt, (u) => mixPose(u, { ry: -8 }, z)); c1(lt, tSi); c2(lt, tQ - 0.2);
+  };
+});
+
+// ===== 18 · Se ve en la web =====
+scene(ST[18], EN[18], (el, s) => {
+  const tt = title(el, { label: 'En un minuto', text: 'Y ya se ve\n*en tu web*' });
+  const ph = phone(el, { t0: s.start });
+  ph.img('s2_notice'); ph.seq = [[0, 's2_notice']];
+  ph.hl(0.8, 99, { x: 195, y: 17, w: 384, h: 30 }, 3);
+  const tMin = R(18, /minuto/);
+  const c = card(el, '⏱ <b>En 1 minuto</b>, en tu web', 'pill pill--foil', 540, 1580, { center: true });
+  cue(s.start + 0.8, 'sparkle', 0.5);
+  return (lt) => { tt(lt); ph.render(lt, (u) => enterPose(u, { ry: 12 })); c(lt, tMin); };
+});
+
+// ===== 19 · Resumen (claro) =====
+scene(ST[19], EN[19], (el, s) => {
+  const logo = $('div', 'logo logo--dark', el); Object.assign(logo.style, { left: '330px', top: '170px', width: '420px', height: '230px' });
+  const tt = title(el, { text: 'Recuerda', top: 470, size: 120, delay: 0.1 });
+  const items = [['📅', 'Las citas', 'en tu calendario', /citas/], ['✉️', 'Los avisos', 'en tu correo', /avisos/], ['📊', 'Los cambios', 'en tu panel', /cambios/]];
+  const cs = items.map(([ic, a, b, re], i) => { const t = R(19, re); cue(s.start + t, 'pop', 0.6); return [card(el, `<span class="ico" style="background:#f3ead8">${ic}</span><b>${a}</b>, ${b}`, 'card', 540, 720 + i * 190, { center: true }), t]; });
+  cs.forEach(([f]) => 0);
+  el.querySelectorAll('.card').forEach((c) => { c.style.fontSize = '46px'; c.style.padding = '28px 44px'; });
+  const fin = $('div', 'script', el, '¡Así de fácil!'); Object.assign(fin.style, { position: 'absolute', left: 0, right: 0, top: '1340px', textAlign: 'center', fontSize: '150px', color: '#8a724c' });
+  const tF = R(19, /así/);
+  cue(s.start + tF, 'sparkle', 0.7);
+  return (lt) => {
+    const a = E.out(P(lt, 0.1, 0.8)); logo.style.opacity = a; logo.style.transform = `scale(${0.85 + 0.15 * a})`;
+    tt(lt); cs.forEach(([f, t]) => f(lt, t - 0.1));
+    const b = E.out(P(lt, tF, tF + 0.6)); fin.style.opacity = b; fin.style.transform = `translateY(${(1 - b) * 40}px) scale(${0.9 + 0.1 * b})`;
+  };
+}, { light: true, noExit: true });
+
+// Barra de progreso de los 4 pasos
+const prog = $('div', 'progress'); const bars = [1, 2, 3, 4].map(() => { const i = $('i', null, prog); return $('b', null, i); });
+const CH = [ST[1], ST[4], ST[7], ST[10], ST[19]];
+HOOKS.push((t) => {
+  const on = t >= CH[0] && t < CH[4];
+  prog.style.opacity = on ? E.out(P(t, CH[0], CH[0] + 0.5)) * (1 - P(t, CH[4] - 0.4, CH[4])) : 0;
+  bars.forEach((b, i) => (b.style.transform = `scaleX(${P(t, CH[i], CH[i + 1])})`));
+});
+buildCaptions(24);
+</script></body></html>
