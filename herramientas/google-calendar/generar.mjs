@@ -22,6 +22,7 @@ fs.writeFileSync(path.join(tmp, "data.js"), ts.transpileModule(src, { compilerOp
 const { site, services, categories } = require(path.join(tmp, "data.js"));
 fs.rmSync(tmp, { recursive: true, force: true });
 
+const COMP_NAME = "Compañera · Sonia Beauty Studio";
 const config = {
   calendarId: "primary",
   timeZone: "Europe/Madrid",
@@ -62,6 +63,12 @@ const code = `// Reservas web de ${site.name} → Google Calendar
 //  - GET  ?action=content → servicios, precios, horario, días cerrados y aviso (del panel de Sonia).
 //  - enviarRecordatorios() (cada 15 min, la programa configurar()) → correo a la clienta 24 h y 3 h antes de la cita.
 //
+// Dos profesionales, cada una con su calendario:
+//  - Sonia: su calendario principal. Hace todo menos manos.
+//  - Compañera: calendario «${COMP_NAME}» dentro de la cuenta de Sonia (lo crea configurar()). Hace manos y pies.
+//  Manicura y spa de manos → compañera. Pedicura y spa de pies → la que esté libre (primero la compañera).
+//  Lo demás → Sonia. Una cita de una no ocupa la agenda de la otra.
+//
 // Primera vez: elegir la función «configurar» y pulsar Ejecutar (da permisos y programa los recordatorios).
 // Panel: elegir «crearPanel» y Ejecutar una vez; en el registro sale el enlace a la hoja.
 
@@ -70,6 +77,16 @@ var CONFIG = ${JSON.stringify(config, null, 2)};
 // Valores con los que se publicó la web. Si Sonia tiene el panel (hoja de Google), manda lo de la hoja.
 var SERVICES = ${JSON.stringify(table, null, 2)};
 var CATEGORIES = ${JSON.stringify(categories.map((c) => ({ id: c.id, name: c.name.es })), null, 2)};
+
+// Quién hace cada servicio (por categoría). El orden es la preferencia cuando lo pueden hacer las dos.
+var STAFF_NAMES = { sonia: "Sonia", comp: "Compañera" };
+var COMP_CALENDAR_NAME = "${COMP_NAME}";
+function staffRule_(cat, nameEs) {
+  if (cat === "manicura") return ["comp"];
+  if (cat === "pedicura") return ["comp", "sonia"];
+  if (cat === "spa") return /mano/i.test(String(nameEs)) ? ["comp"] : ["comp", "sonia"];
+  return ["sonia"];
+}
 
 // Recordatorios por correo a la clienta (24 h y 3 h antes). Los de WhatsApp los envía Sonia a mano.
 var REMINDER = ${JSON.stringify(reminder, null, 2)};
@@ -126,15 +143,31 @@ function doPost(e) {
   if (startMin < toMin_(dayHours.open) || startMin + minutes + CONFIG.bufferMinutes > toMin_(dayHours.close) || startMin % CONFIG.slotStepMinutes) return json_({ ok: false, error: "hours" });
   if (start.getTime() < now.getTime() + CONFIG.minAdvanceMinutes * 60000 || start.getTime() > now.getTime() + (CONFIG.daysAhead + 1) * 86400000) return json_({ ok: false, error: "hours" });
 
-  // --- Comprobar que sigue libre y crear el evento (con cerrojo para evitar dos reservas a la vez) ---
+  // --- Comprobar que sigue libre, repartir entre Sonia y la compañera y crear las citas ---
+  // (con cerrojo para evitar dos reservas a la vez)
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return json_({ ok: false, error: "server" });
   try {
-    var cal = calendar_();
-    var clash = cal.getEvents(start, new Date(end.getTime() + CONFIG.bufferMinutes * 60000)).some(counts_);
-    if (clash) return json_({ ok: false, error: "busy" });
+    // Los servicios van seguidos; cada uno lo hace una profesional que esté libre en ese tramo.
+    var segs = [], t = start.getTime();
+    list.forEach(function (x) { segs.push({ svc: x, s: new Date(t), e: new Date(t + x.minutes * 60000) }); t += x.minutes * 60000; });
+    for (var k = 0; k < segs.length; k++) {
+      var until = new Date(segs[k].e.getTime() + (k === segs.length - 1 ? CONFIG.bufferMinutes * 60000 : 0));
+      segs[k].who = staffFor_(segs[k].svc).filter(function (w) {
+        return !staffCal_(w).getEvents(segs[k].s, until).some(counts_);
+      })[0];
+      if (!segs[k].who) return json_({ ok: false, error: "busy" });
+    }
+    // Servicios seguidos de la misma profesional → una sola cita en su calendario
+    var groups = [];
+    segs.forEach(function (g) {
+      var last = groups[groups.length - 1];
+      if (last && last.who === g.who) { last.e = g.e; last.items.push(g); }
+      else groups.push({ who: g.who, s: g.s, e: g.e, items: [g] });
+    });
     var names = list.map(function (x) { return x.name; });
     var when = whenText_(start, end);
+    var hm = function (d) { return Utilities.formatDate(d, CONFIG.timeZone, "HH:mm"); };
     var description = [
       "Reserva hecha desde la web.",
       "",
@@ -145,7 +178,7 @@ function doPost(e) {
       "Correo: " + email,
       "",
       "Servicios:",
-      list.map(function (x) { return "• " + x.name + " (" + x.minutes + " min, " + x.price + " €)"; }).join("\\n"),
+      segs.map(function (g) { return "• " + (segs.length > 1 ? hm(g.s) + " " : "") + g.svc.name + " (" + g.svc.minutes + " min, " + g.svc.price + " €)"; }).join("\\n"),
       "",
       "Duración total: " + minutes + " min",
       "Total a pagar en el estudio: " + price + " €",
@@ -153,27 +186,36 @@ function doPost(e) {
       "",
       "Para cambiar o cancelar: " + CONFIG.businessName + " · " + CONFIG.phone,
     ].join("\\n");
-    var ev = cal.createEvent(name + " · " + names.join(" + "), start, end, {
-      description: description,
-      location: CONFIG.businessName + ", " + CONFIG.address,
-      guests: email,
-      sendInvites: true,
-    });
-    ev.setGuestsCanSeeGuests(false);
-    ev.setGuestsCanInviteOthers(false);
-    ev.setGuestsCanModify(false);
-    // Datos para los recordatorios. Si la cita es muy pronto, no se envía el que ya no toca.
     var lang = REMINDER[b.lang] ? b.lang : "es";
     var left = start.getTime() - now.getTime();
-    ev.setTag("web", "1");
-    ev.setTag("lang", lang);
-    ev.setTag("name", name);
-    ev.setTag("email", email);
-    ev.setTag("services", ids.join(","));
-    if (left <= 24 * 3600000) ev.setTag("r24", "1");
-    if (left <= 3 * 3600000) ev.setTag("r3", "1");
-    avisarSonia_({ name: name, phone: phone, email: email, names: names, when: when, minutes: minutes, price: price, notes: notes });
-    return json_({ ok: true, id: ev.getId() });
+    var bid = String(start.getTime()) + "-" + Math.floor(Math.random() * 1e6);
+    var ids_ = [];
+    groups.forEach(function (g, gi) {
+      var ev = staffCal_(g.who).createEvent(name + " · " + g.items.map(function (x) { return x.svc.name; }).join(" + "), g.s, g.e, {
+        description: description,
+        location: CONFIG.businessName + ", " + CONFIG.address,
+        guests: email,
+        sendInvites: true,
+      });
+      ev.setGuestsCanSeeGuests(false);
+      ev.setGuestsCanInviteOthers(false);
+      ev.setGuestsCanModify(false);
+      // Datos para los recordatorios (los manda solo la primera cita de la reserva).
+      ev.setTag("web", "1");
+      ev.setTag("bid", bid);
+      ev.setTag("main", gi === 0 ? "1" : "0");
+      ev.setTag("who", g.who);
+      ev.setTag("lang", lang);
+      ev.setTag("name", name);
+      ev.setTag("email", email);
+      ev.setTag("services", ids.join(","));
+      if (gi > 0 || left <= 24 * 3600000) ev.setTag("r24", "1");
+      if (gi > 0 || left <= 3 * 3600000) ev.setTag("r3", "1");
+      ids_.push(ev.getId());
+    });
+    avisarSonia_({ name: name, phone: phone, email: email, names: names, when: when, minutes: minutes, price: price, notes: notes,
+      parts: segs.map(function (g) { return hm(g.s) + "–" + hm(g.e) + " " + g.svc.name + " → " + STAFF_NAMES[g.who]; }) });
+    return json_({ ok: true, id: ids_[0] });
   } catch (err) {
     return json_({ ok: false, error: "server" });
   } finally {
@@ -181,14 +223,25 @@ function doPost(e) {
   }
 }
 
-// Horas ocupadas por día, en minutos desde las 00:00: { "2026-12-15": [[600, 690], ...] }
+// Horas ocupadas por día, en minutos desde las 00:00, de cada profesional:
+// { ok, busy: {...todas juntas...}, staff: { sonia: { "2026-12-15": [[600, 690]] }, comp: {...} } }
 function busyBetween_(from, to) {
   if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(from)) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(to))) return { ok: false, error: "invalid" };
   var start = Utilities.parseDate(from + " 00:00", CONFIG.timeZone, "yyyy-MM-dd HH:mm");
   var end = Utilities.parseDate(to + " 23:59", CONFIG.timeZone, "yyyy-MM-dd HH:mm");
   if (end < start || end.getTime() - start.getTime() > 70 * 86400000) return { ok: false, error: "invalid" };
+  var all = {}, staff = {};
+  staffList_().forEach(function (w) {
+    var out = busyOf_(staffCal_(w), start, end);
+    staff[w] = out;
+    Object.keys(out).forEach(function (k) { all[k] = (all[k] || []).concat(out[k]); });
+  });
+  return { ok: true, busy: all, staff: staff };
+}
+
+function busyOf_(cal, start, end) {
   var out = {};
-  calendar_().getEvents(start, end).filter(counts_).forEach(function (ev) {
+  cal.getEvents(start, end).filter(counts_).forEach(function (ev) {
     var s = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
     var e = ev.isAllDayEvent() ? ev.getAllDayEndDate() : ev.getEndTime();
     // Repartir el evento entre los días que toca
@@ -202,15 +255,35 @@ function busyBetween_(from, to) {
       d = dayEnd;
     }
   });
-  return { ok: true, busy: out };
+  return out;
+}
+
+// Calendario de cada profesional. La compañera solo existe si configurar() ya creó su calendario;
+// mientras no exista, todo va al calendario de Sonia (como antes).
+var compCal__;
+function staffCal_(who) {
+  if (who !== "comp") return calendar_();
+  if (compCal__ === undefined) {
+    compCal__ = null;
+    var id = PropertiesService.getScriptProperties().getProperty("COMP_CALENDAR_ID");
+    if (id) { try { compCal__ = CalendarApp.getCalendarById(id) || null; } catch (err) { compCal__ = null; } }
+  }
+  return compCal__;
+}
+function staffList_() { return staffCal_("comp") ? ["sonia", "comp"] : ["sonia"]; }
+function staffFor_(svc) {
+  var avail = staffList_();
+  var w = staffRule_(svc.cat, svc.name).filter(function (x) { return avail.indexOf(x) >= 0; });
+  return w.length ? w : ["sonia"];
 }
 
 // Envía los recordatorios pendientes. Se ejecuta cada 15 minutos.
 function enviarRecordatorios() {
   var now = new Date();
-  var evs = calendar_().getEvents(now, new Date(now.getTime() + 24 * 3600000));
+  var evs = [];
+  staffList_().forEach(function (w) { evs = evs.concat(staffCal_(w).getEvents(now, new Date(now.getTime() + 24 * 3600000))); });
   evs.forEach(function (ev) {
-    if (ev.getTag("web") !== "1" || ev.isAllDayEvent()) return;
+    if (ev.getTag("web") !== "1" || ev.getTag("main") === "0" || ev.isAllDayEvent()) return;
     var left = ev.getStartTime().getTime() - now.getTime();
     var which = null;
     if (left <= 3 * 3600000 && ev.getTag("r3") !== "1") which = "r3";
@@ -263,7 +336,24 @@ function configurar() {
   });
   ScriptApp.newTrigger("enviarRecordatorios").timeBased().everyMinutes(15).create();
   Logger.log("Recordatorios programados cada 15 minutos.");
+  configurarCompanera_();
   probar();
+}
+
+// Crea (una sola vez) el calendario de la compañera dentro de la cuenta de Sonia.
+function configurarCompanera_() {
+  var props = PropertiesService.getScriptProperties();
+  compCal__ = undefined;
+  var cal = staffCal_("comp");
+  if (!cal) {
+    cal = CalendarApp.getCalendarsByName(COMP_CALENDAR_NAME)[0] || CalendarApp.createCalendar(COMP_CALENDAR_NAME, { timeZone: CONFIG.timeZone });
+    try { cal.setColor("#8E24AA"); } catch (err) {}
+    props.setProperty("COMP_CALENDAR_ID", cal.getId());
+    compCal__ = cal;
+    Logger.log("Calendario de la compañera creado: «" + cal.getName() + "». Compártelo con ella desde Google Calendar.");
+  } else {
+    Logger.log("Calendario de la compañera listo: «" + cal.getName() + "».");
+  }
 }
 
 // Un evento ocupa el hueco salvo que Sonia lo haya rechazado.
@@ -287,10 +377,10 @@ function avisarSonia_(r) {
     "Teléfono: " + r.phone + "\\n" +
     "Correo: " + r.email + "\\n" +
     "Cuándo: " + r.when + "\\n" +
-    "Servicios: " + r.names.join(" + ") + "\\n" +
+    (r.parts && r.parts.length ? "Servicios:\\n" + r.parts.map(function (x) { return "• " + x; }).join("\\n") + "\\n" : "Servicios: " + r.names.join(" + ") + "\\n") +
     "Duración: " + r.minutes + " min · Total: " + r.price + " €" +
     (r.notes ? "\\nNotas: " + r.notes : "") +
-    "\\n\\nLa cita ya está en tu Google Calendar.";
+    "\\n\\nLa cita ya está en Google Calendar (en el calendario de quien la hace).";
   try {
     MailApp.sendEmail({ to: calendar_().getId(), subject: "Nueva reserva: " + r.name + " · " + r.when, body: text, name: CONFIG.businessName });
     return true;

@@ -5,6 +5,7 @@ import { categories, site, euro, dateLabel, isClosedDate, type Locale } from "@/
 import { useSiteContent } from "./SiteContent";
 import { t } from "@/lib/i18n";
 import { IconCheck } from "./Icons";
+import { assign, type StaffBusy } from "@/lib/staff";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -16,7 +17,6 @@ const dur = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 
 // Conexión con el Google Calendar de Sonia (Google Apps Script, ver docs/google-calendar/).
 // Sin dirección configurada, la reserva funciona como maqueta: todas las horas libres y no se envía nada.
 const calendarUrl = site.booking.calendarUrl;
-type Busy = Record<string, [number, number][]>; // día "aaaa-mm-dd" → tramos ocupados en minutos [inicio, fin)
 
 export default function Booking({ locale }: { locale: Locale }) {
   const d = t(locale).booking;
@@ -32,7 +32,7 @@ export default function Booking({ locale }: { locale: Locale }) {
   const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "", consent: false });
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [now, setNow] = useState<Date | null>(null);
-  const [busy, setBusy] = useState<Busy>({});
+  const [staffBusy, setStaffBusy] = useState<StaffBusy>({});
   const [load, setLoad] = useState<"idle" | "loading" | "ok" | "error">(calendarUrl ? "idle" : "ok");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -51,6 +51,7 @@ export default function Booking({ locale }: { locale: Locale }) {
   const sel = services.filter((s) => selIds.includes(s.id));
   const totalMin = sel.reduce((a, s) => a + s.minutes, 0);
   const totalPrice = sel.reduce((a, s) => a + s.price, 0);
+  const items = useMemo(() => sel.map((s) => ({ cat: s.cat, nameEs: s.name.es, minutes: s.minutes })), [selIds, services]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (id: string) => { setSelIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])); setTime(null); };
 
   const days = useMemo(() => {
@@ -73,7 +74,8 @@ export default function Booking({ locale }: { locale: Locale }) {
       const r = await fetch(`${calendarUrl}?action=busy&from=${days[0].key}&to=${days[days.length - 1].key}`);
       const j = await r.json();
       if (!j.ok) throw new Error(j.error);
-      setBusy(j.busy || {});
+      // Script nuevo: horas ocupadas de cada profesional. Script antiguo: un solo calendario (Sonia).
+      setStaffBusy(j.staff && typeof j.staff === "object" ? j.staff : { sonia: j.busy || {} });
       setLoad("ok");
     } catch {
       setLoad("error");
@@ -95,11 +97,11 @@ export default function Booking({ locale }: { locale: Locale }) {
     const out: { m: number; ok: boolean }[] = [];
     for (let m = open; m < close; m += step_) {
       if (isToday && m < earliest) continue;
-      const ok = m + need <= close && !(busy[day] || []).some(([s, e]) => s < m + need && e > m);
+      const ok = m + need <= close && assign(items, m, site.booking.bufferMinutes, day, staffBusy) !== null;
       out.push({ m, ok });
     }
     return out;
-  }, [totalMin, day, now, step_, busy, load, hours, days]);
+  }, [totalMin, day, now, step_, staffBusy, load, hours, days, items]);
   const anyFree = slots.some((x) => x.ok);
 
   useEffect(() => {

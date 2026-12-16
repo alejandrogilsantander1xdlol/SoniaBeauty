@@ -44,8 +44,8 @@ const es = {
   loyalty: {
     eyebrow: "Tarjeta de fidelidad",
     title: "Tu constancia tiene premio",
-    text: (n: number, reward: string) => `Cada ${n} manicuras, ${reward}.`,
-    small: "Llevamos la cuenta por ti al reservar con tu teléfono.",
+    text: (n: number, reward: string) => `Cada ${n} visitas, ${reward}.`,
+    small: "Pide tu tarjeta en el estudio: te la sellamos en cada visita.",
   },
   reviews: {
     eyebrow: "Opiniones",
@@ -194,8 +194,8 @@ const en: Dict = {
   loyalty: {
     eyebrow: "Loyalty card",
     title: "Your loyalty is rewarded",
-    text: (n: number, reward: string) => `Every ${n} manicures, ${reward}.`,
-    small: "We keep count for you when you book with your phone number.",
+    text: (n: number, reward: string) => `Every ${n} visits, ${reward}.`,
+    small: "Ask for your card at the studio: we stamp it on every visit.",
   },
   reviews: {
     eyebrow: "Reviews",
@@ -342,8 +342,8 @@ const ca: Dict = {
   loyalty: {
     eyebrow: "Targeta de fidelitat",
     title: "La teva constància té premi",
-    text: (n: number, reward: string) => `Cada ${n} manicures, ${reward}.`,
-    small: "Et portem el compte quan reserves amb el teu telèfon.",
+    text: (n: number, reward: string) => `Cada ${n} visites, ${reward}.`,
+    small: "Demana la teva targeta a l'estudi: te la segellem a cada visita.",
   },
   reviews: {
     eyebrow: "Opinions",
@@ -490,8 +490,8 @@ const gl: Dict = {
   loyalty: {
     eyebrow: "Tarxeta de fidelidade",
     title: "A túa constancia ten premio",
-    text: (n: number, reward: string) => `Cada ${n} manicuras, ${reward}.`,
-    small: "Levámosche a conta cando reservas co teu teléfono.",
+    text: (n: number, reward: string) => `Cada ${n} visitas, ${reward}.`,
+    small: "Pide a túa tarxeta no estudio: selámoscha en cada visita.",
   },
   reviews: {
     eyebrow: "Opinións",

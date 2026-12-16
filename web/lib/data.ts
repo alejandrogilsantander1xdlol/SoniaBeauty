@@ -14,7 +14,7 @@ export const localeInfo: Record<Locale, { label: string; name: string; intl: str
 
 // Versión de revisión: mientras sea true, Google y otros buscadores no indexan la web
 // (etiqueta noindex en cada página + robots.txt). Cambiar a false al publicar la versión final.
-export const hideFromSearch = true;
+export const hideFromSearch = false;
 
 export const site = {
   name: "Sonia Beauty Studio",

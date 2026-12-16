@@ -90,6 +90,39 @@ Para probarlo: en el editor, elegir la función **probarAviso** → **Ejecutar**
 
 ---
 
+## Sonia y su compañera: dos agendas
+
+Sonia trabaja con una compañera. Cada una tiene su propio calendario, así una cita de una **no ocupa** la agenda de la otra.
+
+| Servicio | Lo hace |
+|---|---|
+| Manicura, spa de manos | la compañera |
+| Pedicura, spa de pies | la que esté libre (primero la compañera) |
+| Depilación, cejas y pestañas, maderoterapia, facial | Sonia |
+
+Ejemplo: si a las 14:00 hay una manicura, a las 14:00 se puede reservar un facial con Sonia.
+
+- El calendario de la compañera se llama **«Compañera · Sonia Beauty Studio»** y está **dentro de la cuenta de Google de Sonia**. Sonia ve los dos calendarios a la vez, cada uno de un color.
+- Si una clienta reserva servicios de las dos (por ejemplo pedicura + facial), van seguidos y se crea una cita en cada calendario. La clienta recibe una invitación por cada parte; los recordatorios le llegan una sola vez.
+- El correo «Nueva reserva» a Sonia dice quién hace cada servicio.
+- Mientras no exista el calendario de la compañera, todo funciona como antes (todo va al calendario de Sonia).
+
+**Activarlo (una sola vez, unos 5 minutos):**
+
+1. En script.google.com, abrir **Reservas web Sonia**, pegar el `Codigo.gs` nuevo (borrar todo y pegar) y pulsar **Guardar**. El `appsscript.json` no cambia.
+2. En el desplegable de funciones elegir **configurar** → **Ejecutar**. En el registro sale «Calendario de la compañera creado: «Compañera · Sonia Beauty Studio»».
+3. **Implementar → Gestionar implementaciones → lápiz → Nueva versión → Implementar.**
+4. **Compartir el calendario con la compañera** (en el ordenador): en **calendar.google.com**, a la izquierda, pasar el ratón por «Compañera · Sonia Beauty Studio» → **⋮** → **«Configuración y uso compartido»** → **«Compartir con determinadas personas»** → **«Añadir personas»** → escribir el Gmail de la compañera → permiso **«Hacer cambios en eventos»** → **Enviar**. Ella lo verá en la app de Google Calendar de su móvil.
+
+**En el día a día:**
+
+- **Vacaciones o médico de Sonia:** evento en el calendario de **Sonia**. Solo bloquea sus servicios.
+- **Vacaciones o médico de la compañera:** evento en el calendario **«Compañera»** (lo puede crear ella desde su móvil). Solo bloquea manos (y pies, si Sonia también está ocupada).
+- **El estudio cierra** (festivo): en el panel, pestaña **Días cerrados**. Cierra para las dos.
+- **No borrar ni dejar de compartir el calendario «Compañera»** sin avisarnos. Se puede cambiar su nombre o su color sin problema.
+
+---
+
 ## Panel de Sonia (hoja de Google para editar la web)
 
 Con el panel, Sonia cambia ella sola, desde el móvil o el ordenador:
@@ -116,9 +149,9 @@ La primera pestaña de la hoja («Cómo usar») explica cada parte a Sonia.
 
 ## Para Sonia, en el día a día
 
-- **Bloquear un día** (vacaciones, médico…): crea en su calendario un evento de **todo el día**. La web no ofrecerá horas ese día.
+- **Bloquear un día** (vacaciones, médico…): crea en su calendario un evento de **todo el día**. La web no ofrecerá sus servicios ese día (los de la compañera, sí). Para cerrar el estudio entero, usa el panel (Días cerrados).
 - **Bloquear unas horas:** crea un evento normal a esas horas.
-- **Cancelar una cita:** borra el evento del calendario. Google avisa a la clienta por correo.
+- **Cancelar una cita:** borra el evento del calendario. Google avisa a la clienta por correo. Si la reserva tenía servicios de las dos, borra la cita en los dos calendarios.
 - **Cambiar una cita de hora:** mueve el evento. Google avisa a la clienta del cambio.
 - Si Sonia **rechaza** una invitación en su calendario, ese hueco vuelve a quedar libre.
 - Los **recordatorios por correo** solo se envían para las citas reservadas desde la web. Si la clienta rechaza la invitación, no se le envían. Si Sonia borra la cita, tampoco.
