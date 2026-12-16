@@ -48,7 +48,7 @@ export const site = {
     closedDates: ["2026-12-08", "2026-12-25", "2027-01-01", "2027-01-06"],
   },
   payments: { es: ["Efectivo", "Tarjeta", "Bizum"], en: ["Cash", "Card", "Bizum"], ca: ["Efectiu", "Targeta", "Bizum"], gl: ["Efectivo", "Tarxeta", "Bizum"] } as Record<Locale, string[]>,
-  loyalty: { visits: 5, reward: { es: "tratamiento de parafina de regalo", en: "a complimentary paraffin treatment", ca: "tractament de parafina de regal", gl: "tratamento de parafina de agasallo" } as L },
+  loyalty: { visits: 5, reward: { es: "un tratamiento de parafina de regalo", en: "a complimentary paraffin treatment", ca: "un tractament de parafina de regal", gl: "un tratamento de parafina de agasallo" } as L },
 };
 
 export type Category = { id: string; image: string; name: L; short: L; description: L };
